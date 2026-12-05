@@ -382,9 +382,11 @@ function logo(){if(LOGO)return Promise.resolve(LOGO);return loadImg('img/33811a1
 function colourURL(p,px,type){var cv=document.createElement('canvas'),u='';cv.style.cssText='position:fixed;left:-9999px;top:0;width:'+px+'px;height:'+px+'px';document.body.appendChild(cv);try{paintFinal(cv,p);u=cv.toDataURL(type||'image/png')}catch(e){}cv.remove();return u}
 function paths(items,col,k){return items.map(function(a){return'<path d="'+esc(a.d)+'" fill="none" stroke="'+col+'" stroke-width="'+((a.w||1.4)*k).toFixed(2)+'" stroke-linecap="round" stroke-linejoin="round"/>'}).join('')}
 function lineSteps(key){var P=DX.get(key),out=[],prev=[];P.steps.forEach(function(s){var ls=(s.add||[]).filter(function(a){return !a.fill&&a.d});if(ls.length){out.push({old:prev.slice(),add:ls});prev=prev.concat(ls)}});return out}
-function svgOpen(){return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 186 255" preserveAspectRatio="xMidYMid meet"><rect width="186" height="255" fill="#fff"/>'}
+function svgOpen(){return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-9 -12.35 204 279.7" preserveAspectRatio="xMidYMid meet"><rect width="186" height="255" fill="#fff"/>'}
 function nested(svg,x,y,w,h){return svg.replace('<svg ','<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" ')}
 var TXT='font-family="Arial Rounded MT Bold,Arial,Helvetica,sans-serif" font-weight="900"';
+/* 5 Dec 2026: the sheet has a white margin all round (the viewBox is wider than the 186 x 255 content, same shape),
+   so the logo and title no longer touch the edge; the address at the bottom is step-by.com/draw. */
 /* one sheet per drawing (17 Nov 2026): every step of the drawing fills the page, and the last box is the finished,
    coloured picture. No box to draw in any more: children draw on their own paper. However many steps a drawing has,
    they all fit on one page: the columns and rows are worked out to make the boxes as big as they can be, so a short
@@ -402,13 +404,13 @@ function drawingSheet(p){return logo().then(function(L){var steps=lineSteps(p.ke
   if(i<steps.length)o.push('<svg x="'+(x+pad).toFixed(2)+'" y="'+(y+pad).toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+w.toFixed(2)+'" viewBox="-4 -4 108 108">'+paths(steps[i].old,'#b9bec6',.8)+paths(steps[i].add,'#111',1)+'</svg>');
   else o.push('<image href="'+colourURL(p,Math.min(900,Math.max(300,Math.round(s*12))),'image/jpeg')+'" x="'+(x+pad).toFixed(2)+'" y="'+(y+pad).toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+w.toFixed(2)+'"/>');
   o.push('<circle cx="'+(x+nr+1).toFixed(2)+'" cy="'+(y+nr+1).toFixed(2)+'" r="'+nr.toFixed(2)+'" fill="#081130"/><text x="'+(x+nr+1).toFixed(2)+'" y="'+(y+nr+1+fs*.36).toFixed(2)+'" text-anchor="middle" '+TXT+' font-size="'+fs.toFixed(2)+'" fill="#fff">'+(i+1)+'</text>')}
- o.push('<text x="93" y="252.5" text-anchor="middle" '+TXT+' font-size="4.2" fill="#6b7079">step-by.com</text></svg>');
+ o.push('<text x="93" y="252.5" text-anchor="middle" '+TXT+' font-size="4.2" fill="#6b7079">step-by.com/draw</text></svg>');
  return o.join('')})}
 function posterSheet(u,c){return logo().then(function(L){var o=[svgOpen()],lw=0;
  if(L){var lh=15;lw=lh*L.w/L.h;o.push('<image href="'+L.u+'" x="0" y="0" width="'+lw.toFixed(2)+'" height="'+lh+'"/>')}
  o.push(nested(BADGE[c.set],(lw+4).toFixed(2),3,22,9.4));
  o.push('<image href="'+u+'" x="0" y="22" width="186" height="222" preserveAspectRatio="xMidYMid meet"/>');
- o.push('<text x="93" y="252.5" text-anchor="middle" '+TXT+' font-size="4.2" fill="#6b7079">step-by.com</text></svg>');return o.join('')})}
+ o.push('<text x="93" y="252.5" text-anchor="middle" '+TXT+' font-size="4.2" fill="#6b7079">step-by.com/draw</text></svg>');return o.join('')})}
 function closeSheet(){var w=G('sbprwrap');if(w)w.remove();document.documentElement.classList.remove('sbprinting')}
 function openSheet(svg){closeSheet();var w=document.createElement('div');w.id='sbprwrap';w.setAttribute('role','dialog');w.setAttribute('aria-label','Print sheet');
  w.innerHTML='<div class="sbprpage">'+svg+'</div><div class="sbprbar"><button class="round" id="sbprx" aria-label="Close">'+IC.x+'</button><button class="big" id="sbprgo" aria-label="Print">'+IC.printer+'</button></div>';
