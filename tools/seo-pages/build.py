@@ -6,7 +6,6 @@ data.json lists every drawing (written by extract.py from the app page). Writes 
   draw/sb-routes.js   the app reads the address when it opens (step-by.com/draw/kangaroo opens the kangaroo at step 1,
                       step-by.com/draw/animals-capital-letters opens that set), keeps the address in step with the
                       screen as you tap around, and gives each screen its own page title and description for Google
-  _redirects          the block between the ROUTES markers: every address serves the app page
   sitemap.xml         every address
 
 INDEX: while False the sitemap is still written but Google stays blocked (robots.txt and the app's noindex tag).
@@ -125,11 +124,10 @@ open(os.path.join(PUB, 'draw', 'sb-routes.js'), 'w').write(JS)
 # ---------------------------------------------------------------- addresses served by the app page
 paths = ['/draw/' + v[0] for v in sets.values()] + ['/draw/' + v[0] for v in drawings.values()]
 extra = ['/draw/my-drawings', '/draw/grown-ups', '/draw/keep-going', '/draw/make-a-show']
+# the addresses are served by worker/index.js (any /draw/<name> with no file gets the app page). Cloudflare allows only
+# 100 rewrite rules in _redirects, so they can't go there; take out the old block if it is still there.
 rd = os.path.join(PUB, '_redirects'); s = open(rd).read()
-block = '# ROUTES start (written by tools/seo-pages/build.py): every set and drawing has its own address, all served by the app page\n' + \
-        ''.join('%s  /draw/  200\n%s/  /draw/  200\n' % (p, p) for p in paths + extra) + '# ROUTES end\n'
-s = re.sub(r'# ROUTES start.*?# ROUTES end\n', '', s, flags=re.S).rstrip('\n') + '\n\n' + block
-open(rd, 'w').write(s)
+open(rd, 'w').write(re.sub(r'\n*# ROUTES start.*?# ROUTES end\n', '\n', s, flags=re.S))
 open(os.path.join(PUB, 'sitemap.xml'), 'w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     ''.join('<url><loc>%s%s</loc></url>\n' % (SITE, p) for p in ['/'] + paths) + '</urlset>\n')
 json.dump({k: v[0] for k, v in drawings.items()}, open(os.path.join(HERE, 'slugs.json'), 'w'), indent=0)

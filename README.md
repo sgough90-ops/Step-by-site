@@ -18,8 +18,8 @@ Scripts that are not published (only `public/` is). `tools/mim-face/` made the t
 step-by.com/draw/kangaroo opens the app on that drawing at step 1, step-by.com/draw/animals-capital-letters opens that set,
 plus /draw/my-drawings, /draw/grown-ups, /draw/keep-going and /draw/make-a-show. The app looks the same. As you tap around the
 address and page title follow the screen, and the browser's back and forward buttons go to the screen you were on before.
-`draw/sb-routes.js`, the ROUTES block in `_redirects` and `sitemap.xml` are written by `tools/seo-pages/build.py <data.json>`;
-`tools/seo-pages/extract.py` (run from a scratch folder) writes data.json from the app page. Rerun both after adding,
+`draw/sb-routes.js` and `sitemap.xml` are written by `tools/seo-pages/build.py <data.json>`;
+`tools/seo-pages/extract.py` (run from a scratch folder) writes data.json from the app page. The addresses are served by `worker/index.js` (any /draw/<name> with no file gets the app page). Rerun both after adding,
 renaming or removing drawings, so new drawings get an address.
 Google is still blocked until launch (robots.txt and the app's noindex tag). At launch: allow in robots.txt, add
 `Sitemap: https://step-by.com/sitemap.xml`, and remove the app's noindex tag.

@@ -1,6 +1,8 @@
 {
-  // STEP BY website: static files only, served from ./public
+  // STEP BY website: static files from ./public, plus a tiny script (worker/index.js) that serves the app page
+  // at each screen's own address (/draw/<name>) when no file matches
   "name": "sparkling-thunder-9038",
   "compatibility_date": "2026-10-24",
-  "assets": { "directory": "./public" }
+  "main": "worker/index.js",
+  "assets": { "directory": "./public", "binding": "ASSETS" }
 }
