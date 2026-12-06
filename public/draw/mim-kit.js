@@ -7,7 +7,7 @@
    A drawing without a kit film keeps its earlier Make it move. */
 (function () {
   "use strict";
-  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "5";
+  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "6";
   function G(id) { return document.getElementById(id); }
   function clamp(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return x < a ? a : x > b ? b : x; }
   function seg(t, a, b) { return b > a ? clamp((t - a) / (b - a)) : (t >= b ? 1 : 0); }
@@ -610,6 +610,7 @@
     stretch: function (p, t, m) { var u = seg(t, m[1], m[2]); if (u > 0 && u < 1) { var h = sin(Math.PI * u) * m[3]; p.sx *= 1 + h; p.sy *= 1 - h * 0.6; } },
     lean: function (p, t, m) { var u = seg(t, m[1], m[2]); if (u > 0 && u < 1) p.rot += m[3] * sin(Math.PI * u); },
     tilt: function (p, t, m) { p.rot += m[3] * eio(seg(t, m[1], m[1] + 0.35)) * (1 - eio(seg(t, m[2] - 0.35, m[2]))); },
+    loop: function (p, t, m) { var u = seg(t, m[1], m[2]); if (u > 0 && u < 1) { var a = TAU * (m[4] || 1) * eio(u); p.x += m[3] * sin(a); p.y -= m[3] * (1 - Math.cos(a)); p.rot -= a * 180 / Math.PI; } },
     pulse: function (p, t, m) { if (t >= m[1] && t < m[2]) { var e = seg(t, m[1], m[1] + 0.2) * (1 - seg(t, m[2] - 0.2, m[2])), h = m[3] * sin(TAU * (m[4] || 2) * (t - m[1])) * e; p.sx *= 1 + h; p.sy *= 1 - h; } }
   };
   function story(key, d) {
@@ -728,6 +729,8 @@
         g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = 9 * cam[2]; g.lineCap = "round"; g.beginPath(); for (i = 0; i <= 12; i++) { var yy = b + 9 * sin(i * 1.7 + t * 2.4); if (i) g.lineTo(W * i / 12, yy); else g.moveTo(0, yy); } g.stroke(); g.restore();
       });
     },
+    /* ["flood", keys of the water level y, rgb] : water fills the place from that level down, behind the drawing */
+    flood: function (F, f) { F.behind.push(function (g, t, cam) { var y = F.fy(cam, kf(t, f[1])); if (y >= H) return; var c = f[2] || [70, 130, 170]; g.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0.62)"; g.fillRect(0, y, W, H - y); g.fillStyle = "rgba(255,255,255,0.7)"; g.fillRect(0, y - 3, W, 6); }); },
     /* ["tint", keys 0..1, rgb] : colours the place only, behind the drawing (ice, heat, dusk) */
     tint: function (F, f) { F.behind.push(function (g, t) { F.darken(g, num(f[1], t), f[2] || [235, 245, 255]); }); },
     /* ["hat", t0, t1, kind] : something sits on top of the drawing: "reeds", "leaf" or "snow" */
@@ -838,6 +841,127 @@
     X: [[0, -260], [1.5, -260], [3, 220, "o2"], [9.2, 690, "l"], [10, 710, "o"], [15, 710]], mods: [["spin", 3, 9.6, 6, "o"], ["wig", 10, 13, 9, 1.4]],
     fx: [["trail", 1.5, 3, 14, SNOW, 12], ["trail", 3, 9.4, 40, SNOW, 30]],
     snd: "rocket 1.4 .35; skid 3 .4; eeeek 3.4; whee 6; skid 6.6 .3; uhoh 10; phew 12.4" });
+
+  /* ---- batch 4: river, canal, sea storm, sky, space, snow, mountains */
+  story("dx_heron_h", { name: "heron", bg: "river", w: 320, tune: "tune_sneaky", seed: 51, X: 512, Y: 640, bob: [0, 1], cam: [512, 640, 1.2], flip: [[4.6, 11]],
+    mods: [["hop", 11, 70], ["wig", 8.6, 10.4, 5, 2], ["wig", 12, 14, 4, 1.4]], fx: [["fog", [[0, 0.25], [3, 0.93], [6.2, 0.93], [8.2, 0.04], [15, 0.04]]]],
+    snd: "hmm 1.4; hmm2 4.8; uhoh 8.7; boing 11 .35; heehee 11.6" });
+  story("dx_kingfisher_k", { name: "kingfisher", bg: "river", w: 260, tune: "tune_bouncy1", seed: 52, bob: [0, 1], cam: [512, 640, 1.15], knock: [3.8],
+    X: [[0, 340], [3, 340], [3.8, 470, "i"], [6.4, 690], [7.4, 690], [11, 690], [13, 340], [15, 340]], Y: [[0, 400], [3, 400], [3.8, 800, "i"], [6.4, 800], [7.2, 520, "o"], [11, 520], [13, 400], [15, 400]],
+    R: [[0, 0], [2.6, -12], [3, 60], [3.8, 100], [6.4, 0], [15, 0]], A: [[0, 1], [3.75, 1], [3.9, 0], [6.4, 0], [6.6, 1]], flip: [[11, 13]],
+    mods: [["wig", 0.6, 2.4, 6, 1.5], ["shake", 8, 9.6, 10, 10], ["wig", 13.4, 14.8, 5, 1.5]],
+    fx: [["ring", 3.8, 470, 770, 260], ["dust", 3.8, 470, 760, 26, 380, WATER, 130], ["ring", 6.5, 690, 770, 200], ["dust", 6.5, 690, 760, 16, 260, WATER, 110], ["dust", 8.2, 690, 520, 14, 300, WATER, 20], ["dust", 8.9, 690, 520, 14, 300, WATER, 20]],
+    snd: "hmm 1.6; whistle_down 3 .25; splash 3.8 .55; plop 6.5 .45; brrr 8; flurry 8.2 .3; tadaa 13.2 .35" });
+  story("dx_boat_b", { name: "boat", bg: "river", w: 300, tune: "tune_sunshine", seed: 53, Y: 680, cam: [512, 640, 1.15], bob: [7, 0.7], B: [[0, 1], [7, 1], [8, 2.2], [13, 2.2], [14, 1]],
+    X: [[0, 300], [7, 460, "l"], [9, 1380, "i"], [9.02, -340], [10.5, 1380, "l"], [10.52, -340], [13.4, 500, "o"], [15, 520]], mods: [["tilt", 7.4, 13, 9]],
+    fx: [["wind", [[0, 0.15], [7, 0.15], [8, 2], [12.4, 2], [13.6, 0.15]], 700, 800], ["trail", 7.6, 13, 40, WATER, 30]],
+    snd: "aaah 2; hmm 5.4; uhoh 7.3; eeeek 8.1; splash 9.1 .3; whee 10; splash 10.6 .3; phew 13.6" });
+  story("dx_waterplane_w", { name: "water plane", bg: "river", w: 330, gy: 800, shadow: false, tune: "tune_floaty", seed: 54, cam: [512, 600, 1.15], follow: 0.3,
+    X: [[0, -260], [8, 560, "l"], [11, 1400, "i"], [11.1, -330], [14, 430, "o"], [15, 450]], H: [[0, 0], [8, 0], [11, 480], [11.1, 430], [15, 400]], R: [[0, 0], [8, 0], [8.8, -14], [11, -14], [11.1, 0], [15, 0]],
+    mods: [["hop", 3, 90, 0.9], ["hop", 4.5, 150, 1.0], ["hop", 6, 220, 1.3]], bob: [6, 0.8],
+    fx: [["ring", 3.9, null, 0, 160], ["ring", 5.5, null, 0, 200], ["ring", 7.3, null, 0, 240], ["dust", 3.9, null, 0, 10, 220, WATER, 80], ["dust", 5.5, null, 0, 14, 260, WATER, 90], ["dust", 7.3, null, 0, 18, 300, WATER, 100], ["trail", 0.3, 8, 26, WATER, 20]],
+    beds: [["engine_putter", 0.12, 0, 8]], snd: "boing 3 .3; splash 3.9 .3; boing 4.5 .3; splash 5.5 .35; boing 6 .35; splash 7.3 .4; whee 8.6; yaaay 12.4" });
+  story("dx_jetboat_j", { name: "jet boat", bg: "river", w: 320, mirror: true, gy: 800, shadow: false, tune: "tune_race", seed: 55, cam: [512, 620, 1.15], follow: 0.35, knock: [7.6],
+    X: [[0, -260], [1, -260], [7.6, 760, "l"], [15, 760]], H: [[0, 0], [7.6, 0], [7.9, -200], [9.4, -200], [10, 0, "b"], [15, 0]], A: [[0, 1], [7.65, 1], [7.85, 0], [9.4, 0], [9.6, 1]],
+    mods: [["hops", 1, 7.6, 130, 0.76], ["shake", 10.4, 11.6, 8, 9]], bob: [6, 0.8], B: [[0, 0], [9.9, 0], [10.4, 1]],
+    fx: [["ring", 2.32, null, 0, 150], ["ring", 3.63, null, 0, 150], ["ring", 4.95, null, 0, 150], ["ring", 6.26, null, 0, 150], ["ring", 7.6, 760, 790, 340], ["dust", 7.6, 760, 780, 44, 520, WATER, 170], ["ring", 9.6, 760, 790, 200]],
+    snd: "zoom_away 1 .3; plop 2.3 .4; plop 3.6 .4; whee 4; plop 4.95 .4; plop 6.25 .4; splash 7.6 .6; plop 9.6 .4; phew 11.8" });
+  story("dx_kayak_k", { name: "kayak", bg: "river", w: 300, tune: "tune_bouncy2", seed: 56, cam: [512, 640, 1.15], follow: 0.4, bob: [6, 0.8],
+    X: [[0, 150], [5.5, 430, "l"], [8.6, 760, "i"], [15, 760]], Y: [[0, 680], [5.5, 680], [8.6, 760, "i"], [15, 750]], R: [[0, 0], [5.5, 0], [6, 14], [8.6, 14], [9, 0], [15, 0]],
+    mods: [["wig", 0.4, 5.4, 5, 1], ["shake", 5.6, 8.6, 9, 8], ["spin", 8.8, 11.4, 2, "o"], ["wig", 11.6, 14, 9, 1.4]],
+    fx: [["trail", 5.6, 8.6, 30, WATER, 60], ["wind", [[0, 0.2], [5.4, 0.2], [6, 1.8], [8.6, 1.8], [9.4, 0.2]], 700, 800], ["ring", 8.7, 760, 790, 260], ["dust", 8.7, 760, 780, 26, 380, WATER, 120]],
+    snd: "aaah 2; uhoh 5.4; eeeek 6.2; splash 8.7 .5; whee 9.4; uhoh2 11.8; phew 13.4" });
+  story("dx_zander_z", { name: "zander", bg: "river", w: 300, tune: "tune_bouncy3", seed: 57, bob: [8, 0.8], B: [[0, 1], [3.4, 1], [3.6, 0], [6.9, 0], [7.3, 1], [8.8, 1], [9, 0], [12, 0], [12.4, 1]],
+    X: [[0, 200], [3.5, 330], [6.7, 600, "l"], [9, 640], [11.8, 400, "l"], [15, 330]], Y: [[0, 1010], [3.5, 1010], [5.1, 440, "o"], [6.7, 800, "i"], [7.4, 1010, "o"], [9, 1010], [10.5, 330, "o"], [11.8, 800, "i"], [12.6, 1010, "o"], [15, 1010]],
+    mods: [["spin", 4.2, 6.2, 1, "l"], ["spin", 9.6, 11.6, -2, "l"]], flip: [[9, 15]], knock: [6.7, 11.8],
+    cam: [512, [[0, 960], [3.6, 960], [5, 660], [7.4, 940], [9, 940], [10.4, 600], [12.4, 940], [15, 960]], 1.15],
+    fx: [["ring", 3.95, 370, 770, 180], ["dust", 3.95, 370, 760, 16, 300, WATER, 110], ["ring", 6.7, 600, 770, 280], ["dust", 6.7, 600, 760, 28, 400, WATER, 130], ["ring", 9.5, 590, 770, 180], ["dust", 9.5, 590, 760, 16, 300, WATER, 110], ["ring", 11.8, 400, 770, 320], ["dust", 11.8, 400, 760, 36, 460, WATER, 150], ["bubbles", [[200, 1300, 0, 9], [760, 1320, 2.2, 8], [460, 1340, 4.1, 10]]]],
+    snd: "hmm 1.6; whee 3.9; splash 3.95 .35; splash 6.7 .5; heehee 7.6; whee2 9.5; splash 9.5 .35; splash 11.8 .6; yaaay 12.8" });
+  story("dx_narrowboat_n", { name: "narrowboat", bg: "canal", w: 360, tune: "tune_sunshine", seed: 58, cam: [620, [[0, 820], [7, 820], [10, 640], [11.6, 640], [13.8, 820]], 1.2], bob: [4, 0.5],
+    X: [[0, 430], [6.8, 660, "l"], [15, 700]], Y: [[0, 900], [7, 900], [10, 600], [11.6, 600], [13.8, 900, "io"], [15, 900]],
+    fx: [["flood", [[0, 1600], [6.9, 1600], [7, 960], [10, 660], [11.6, 660], [13.8, 960], [13.9, 1600]]]],
+    beds: [["bubbles", 0.2, 7, 10.2]], snd: "hmm 2; hmm2 4.6; oooh 7.2; whee 8.6; tadaa 10.3 .4; uhoh 11.7; phew 14" });
+  story("dx_ketch_k", { name: "ketch", bg: "harbour", w: 330, tune: "tune_rainy", seed: 59, X: [[0, 380], [15, 620]], Y: 890, cam: [512, 850, 1.15], follow: 0.4, bob: [26, 0.55], B: [[0, 0.3], [3, 1.4], [6, 2.4], [9, 3.2], [11, 0.4], [15, 0.3]],
+    mods: [["wig", 2, 5.5, 10, 0.55], ["wig", 5.5, 10.4, 22, 0.55]],
+    fx: [["tint", [[0, 0], [2.5, 0.55], [9.6, 0.6], [11.6, 0]], [20, 30, 50]], ["rain", 1.6, 10.6, 1.3], ["flash", 5.2], ["flash", 8.3], ["rainbow", 11.4, 16, 512, 700, 360], ["wind", [[0, 0.3], [3, 1.5], [9.6, 1.8], [11, 0.2]], 300, 1000]],
+    beds: [["rain_loop", 0.3, 1.6, 10.8]], snd: "uhoh 2.6; gust 3 .4; eek 5.3; whee 6.6; gust 7.4 .4; eeeek 8.4; phew 11.4; yaaay 12.8" });
+  story("dx_dove_d", { name: "dove", bg: "sky", w: 290, tune: "tune_floaty", seed: 60, bob: [14, 0.6],
+    X: [[0, 300], [4, 600], [8, 420], [12, 600], [15, 540]], Y: [[0, 1230], [1, 1230], [8.2, 470, "io"], [15, 430]], flip: [[4, 8], [12, 15]],
+    cam: [512, [[0, 1000], [1, 1000], [8.2, 540], [15, 520]], 1.12],
+    fx: [["tint", [[0, 0.35], [2.5, 0.6], [6.8, 0.6], [8.2, 0]], [70, 80, 100]], ["fog", [[0, 0], [3.4, 0], [5, 0.75], [6.8, 0.75], [8.2, 0]]], ["light", [[0, 0], [7.6, 0], [8.6, 0.9], [15, 0.8]], 800, 200, 330, [255, 244, 190]], ["sparkle", 8.2, 9.6, 18], ["wind", [[0, 0.5], [15, 0.5]], 300, 1400]],
+    beds: [["breeze_loop", 0.14]], snd: "hmm 3.4; oooh 5.6; tadaa 8.3 .4; aaah 10; heehee 13" });
+  story("dx_x15_x", { name: "X-15", bg: "sky", w: 300, tune: "tune_race", stop: [5.6, 9.6], seed: 61, X: [[0, 512], [15, 512]], bob: [0, 1],
+    Y: [[0, 1320], [1.5, 1320], [5.2, 330, "i"], [9.6, 300], [12.6, 1050, "i"], [13.6, 1000, "o"], [15, 1000]], cam: [512, [[0, 1040], [1.5, 1040], [5.2, 480], [9.6, 480], [12.6, 960], [15, 960]], 1.12],
+    mods: [["shake", 0.5, 1.5, 5, 14], ["spin", 6, 9.4, -1, "l"], ["wig", 9.8, 12.4, 16, 1.6]],
+    fx: [["tint", [[0, 0], [3.6, 0], [5.6, 0.86], [9.6, 0.86], [11.6, 0]], [5, 8, 30]], ["steam", 1.5, 5.2, 0, 150, 40], ["sparkle", 5.8, 9.4, 26, WHITE]],
+    snd: "rocket 1.4 .55; whee 2.6; oooh 6.2; hmm 7.8; uhoh 9.6; whistle_down 9.8 .3; phew 13.6" });
+  story("dx_zeppelin_z", { name: "zeppelin", bg: "sky", w: 420, tune: "tune_floaty", seed: 62, Y: 640, bob: [16, 0.4], cam: [512, 640, 1.12], follow: 0.4,
+    X: [[0, 880], [7, 560, "l"], [9, 420], [15, 300]], mods: [["spin", 7.2, 9, -1], ["wig", 9.2, 12.6, 10, 1.1]],
+    fx: [["wind", [[0, -0.3], [6.8, -0.3], [7.1, -2], [9.2, -1.6], [10.4, -0.3]], 250, 1100]],
+    beds: [["breeze_loop", 0.12]], snd: "aaah 2.6; gust 6.9 .55; eeeek 7.3; whee 8.1; uhoh 9.6; phew 12.6" });
+  story("dx_jumbojet_j", { name: "jumbo jet", bg: "sky", w: 420, tune: "tune_floaty", seed: 63, bob: [0, 1],
+    X: [[0, 1250], [2, 820, "o"], [8.4, 480], [15, 420]], Y: [[0, 1300], [2, 1280], [8.4, 520, "io"], [15, 480]], R: [[0, 0], [2, 0], [3, 14], [7.6, 14], [8.6, 0], [15, 0]],
+    cam: [512, [[0, 1040], [2, 1040], [8.4, 560], [15, 540]], 1.12], mods: [["shake", 4.6, 6.8, 5, 9], ["hop", 9.2, 40, 0.8]],
+    fx: [["tint", [[0, 0.55], [6.6, 0.6], [8.2, 0]], [60, 70, 90]], ["rain", 0, 6.4, 1.2], ["fog", [[0, 0], [4.4, 0], [5.6, 0.8], [6.8, 0.8], [8.2, 0]]], ["light", [[0, 0], [7.8, 0], [8.8, 0.9], [15, 0.8]], 180, 220, 330, [255, 244, 190]], ["sparkle", 8.4, 9.8, 18]],
+    beds: [["rain_loop", 0.26, 0, 6.6]], snd: "zoom_away 0.3 .3; hmm 2.6; uhoh 4.8; oooh 6; tadaa 8.5 .4; yaaay 9.6; aaah 12.4" });
+  story("dx_aeroplane_a", { name: "aeroplane", bg: "sky", w: 330, tune: "tune_rainy", seed: 64, X: [[0, 512], [15, 512]], Y: [[0, 760], [15, 700]], bob: [12, 0.7], cam: [512, 700, 1.12], knock: [4.2, 6, 7.6],
+    S: [[0, 0.8], [3, 1.0], [9.4, 1.0], [12, 1.1]], mods: [["shake", 3.4, 9, 10, 7], ["hop", 4.2, 90, 0.5], ["hop", 6.0, -90, 0.5], ["hop", 7.6, 110, 0.5], ["spin", 10.4, 11.4, 1], ["wig", 11.6, 14, 6, 1.4]],
+    fx: [["tint", [[0, 0], [2.4, 0], [3.6, 0.72], [8.6, 0.72], [9.6, 0]], [25, 28, 45]], ["fog", [[0, 0], [2.6, 0], [3.6, 0.35], [8.6, 0.35], [9.4, 0]]], ["flash", 5.2], ["flash", 7.9], ["rain", 3.4, 9, 0.8], ["sparkle", 9.6, 11, 16]],
+    beds: [["rain_loop", 0.2, 3.2, 9.2]], snd: "hmm 2.2; gust 3 .4; bonk 4.2 .4; eek 4.4; bonk 6 .4; eeeek 6.2; bonk 7.6 .4; uhoh 8; phew 9.7; yaaay 11" });
+  story("dx_fighterjet_f", { name: "fighter jet", bg: "sky", w: 300, tune: "tune_race", seed: 65, Y: [[0, 900], [10, 900], [12, 980], [15, 940]], bob: [0, 1], cam: [512, 720, 1.1], follow: 0.5,
+    X: [[0, -220], [2.4, 330, "o"], [10, 620, "l"], [15, 700]], mods: [["loop", 2.5, 4.5, 190, 1], ["loop", 5, 7.1, 230, 1], ["loop", 7.5, 9.9, 270, 1], ["wig", 10.2, 13.6, 18, 1.3]],
+    fx: [["steam", 2.5, 9.9, 0, 0, 60]], snd: "zoom_away 0.4 .35; whee 3; whee2 5.6; oooh 8.2; uhoh 10.4; phew 13.2" });
+  story("dx_rocket_small_r", { name: "rocket", bg: "space", w: 260, gy: 1190, tune: "tune_race", stop: [0.9, 3.5], seed: 66, knock: [3.55],
+    X: [[0, 400], [3.6, 400], [9, 560], [15, 720]], H: [[0, 0], [3.6, 0], [8, 620, "i"], [15, 830, "o"]], R: [[0, 0], [7, 0], [15, 46]], B: [[0, 0], [7, 0], [8, 1]], bob: [12, 0.5],
+    cam: [512, [[0, 860], [3.6, 860], [8.5, 480], [15, 420]], 1.12], mods: [["shake", 1, 1.4, 4, 14], ["shake", 2, 2.4, 6, 14], ["shake", 3, 3.6, 9, 14]],
+    fx: [["dust", 3.6, 400, 1190, 44, 460, [200, 200, 205], 40], ["steam", 3.6, 8, 0, 150, 50], ["sparkle", 8.5, 14, 22, WHITE]],
+    snd: "pop 1 .5; pop 2 .5; pop 3 .5; rocket 3.5 .6; whee 4.6; oooh 8.4; aaah 11.4" });
+  story("dx_reindeer_r", { name: "reindeer", bg: "snow", w: 300, gy: 1180, tune: "tune_snowy", seed: 67, follow: 0.4,
+    X: [[0, 1150], [3, 760, "l"], [8.4, 260, "o2"], [15, 250]], mods: [["hops", 0, 3, 46, 2.4], ["spin", 3, 8.4, -2, "o"], ["squash", 8.5, 0.5, 0.16], ["wig", 9.4, 12.4, 8, 1.3]],
+    fx: [["snow", 0, 15, 0.8], ["trail", 3, 8.4, 30, SNOW, 14], ["dust", 8.5, null, 0, 18, 220, SNOW]],
+    snd: "eek 3; skid 3.05 .4; whee 4.6; eeeek 6.4; snow_whump 8.5 .4; uhoh 9.6; phew 12.4" });
+  story("dx_snowmobile_s", { name: "snowmobile", bg: "snow", w: 330, gy: 1180, tune: "tune_snowy", seed: 68, follow: 0.5, knock: [8.3],
+    X: [[0, -260], [6.1, 480, "l"], [8.3, 800, "l"], [15, 800]], R: [[0, 0], [6.1, 0], [6.6, -22], [8.2, 24], [8.4, 0], [15, 0]],
+    mods: [["hop", 1.5, 70, 0.6], ["hop", 3, 100, 0.7], ["hop", 4.5, 130, 0.8], ["hop", 6.1, 360, 2.2], ["shake", 10.6, 11.4, 9, 10]],
+    fx: [["snow", 0, 15, 0.7], ["trail", 0.2, 6.1, 24, SNOW, 14], ["dust", 8.3, null, 0, 46, 420, SNOW, 60], ["hat", 8.4, 11, "snow"], ["dust", 11, null, -200, 22, 300, SNOW, -80]],
+    snd: "zoom_away 0.3 .3; boing 1.5 .3; boing 3 .3; boing 4.5 .3; whee 6.3; snow_whump 8.3 .6; hmm 9.4; brrr 10.6; heehee 12.2" });
+  story("dx_gingerbread_g", { name: "gingerbread", bg: "snow", w: 300, gy: 1180, tune: "tune_snowy", seed: 69, follow: 0.4,
+    X: [[0, -180], [5, 520, "l"], [7.2, 760, "o"], [10.6, 760], [15, 560]], R: [[0, 0], [5, 0], [5.5, -88, "o"], [9.6, -88], [10.2, 0, "b"], [15, 0]],
+    H: [[0, 0], [5.4, 0], [5.6, -70], [9.6, -70], [10.2, 0], [15, 0]], mods: [["hops", 0, 5, 40, 3.4], ["shake", 10.6, 11.4, 7, 10], ["hops", 11.6, 15, 12, 1.5]],
+    fx: [["snow", 0, 15, 0.8], ["trail", 0.2, 5, 20, SNOW, 12], ["trail", 5.4, 7.2, 16, SNOW, 12], ["dust", 5.5, null, 0, 16, 200, SNOW]],
+    snd: "whee 1.6; eek 5; skid 5.3 .35; snow_whump 5.6 .35; ohhh 7.6; hmm 9.6; phew 11.4" });
+  story("dx_yak_y", { name: "yak", bg: "mountains", w: 380, gy: 1250, tune: "tune_snowy", seed: 70, X: 540, cam: [540, 900, 1.2], mods: [["pulse", 4.6, 6, 0.02, 6], ["shake", 9.9, 11, 12, 10], ["wig", 11.6, 13.6, 5, 1.4]],
+    fx: [["tint", [[0, 0.1], [3, 0.3], [11, 0.3], [14, 0.1]], [225, 235, 250]], ["snow", 0, 15, 1.6], ["pile", 1.4, 10]],
+    snd: "hmm 2.4; brrr 5; hmm2 8; flurry 9.9 .4; snow_whump 10.1 .4; phew 11.6; heehee 13.4" });
+  story("dx_llama_l", { name: "llama", bg: "mountains", w: 300, gy: 1260, tune: "tune_bouncy1", seed: 71, cam: [540, 880, 1.15],
+    X: [[0, 840], [3, 560], [4.2, 790, "i"], [6.6, 500], [7.8, 760, "i"], [11.4, 360], [15, 350]], H: [[0, 0], [3, 170], [4.2, 20, "i"], [6.6, 210], [7.8, 40, "i"], [11.4, 330], [15, 335]],
+    S: [[0, 1], [3, 0.86], [4.2, 0.98], [6.6, 0.83], [7.8, 0.97], [11.4, 0.72], [15, 0.72]], R: [[0, 0], [3, 0], [3.4, 16], [4.2, 0], [6.6, 0], [7, 16], [7.8, 0], [15, 0]],
+    mods: [["hops", 0, 3, 20, 2.6], ["hops", 4.4, 6.6, 20, 2.6], ["hops", 8, 11.4, 22, 2.6], ["hop", 11.8, 70], ["hop", 12.6, 50]],
+    fx: [["trail", 3, 4.2, 12, DUST], ["trail", 6.6, 7.8, 12, DUST]], snd: "hmm 1.4; whistle_down 3.1 .25; uhoh 3.3; whistle_down 6.7 .25; eek 6.9; hmm2 8.6; yaaay 11.8; tadaa 12.6 .3" });
+  story("dx_wolf_w", { name: "wolf", bg: "mountains", w: 320, gy: 1250, tune: "tune_sneaky", stop: [2.2, 6.6], seed: 72, cam: [520, 880, 1.15], knock: [4.8],
+    X: [[0, 560], [5.2, 560], [6, 200, "i"], [10.6, 200], [12, 330], [15, 330]], S: [[0, 1], [5.2, 1], [6, 0.7], [15, 0.7]],
+    mods: [["tilt", 2.3, 4.2, -16], ["stretch", 2.3, 4.2, -0.06], ["squash", 4.9, 0.4, 0.22], ["wig", 12.2, 14.4, 5, 1.2]],
+    fx: [["dark", [[0, 0.62], [15, 0.62]]], ["light", [[0, 0.95], [15, 0.95]], 740, 440, 90, [255, 250, 225]], ["glow", [[0, 0.25], [15, 0.25]], 200, [200, 215, 255]]],
+    beds: [["crickets_loop", 0.12]], snd: "aaah 2.5 .5; aaah2 4.8 .9; aaah 5.3 .6; eeeek 5.2; zip 5.3 .3; hmm 9; uhoh 12.2" });
+  story("dx_balloon_h", { name: "hot air balloon", bg: "mountains", w: 300, tune: "tune_floaty", seed: 73, cam: [512, 560, 1.12], bob: [8, 0.5],
+    X: [[0, 130], [15, 900, "l"]], Y: [[0, 300], [6.6, 610, "i"], [9.6, 250, "o"], [15, 330]], mods: [["shake", 5.4, 6.5, 6, 10]],
+    fx: [["glow", [[0, 0], [6.3, 0], [6.6, 1], [8, 1], [8.6, 0]], 120, [255, 190, 80], 0, 40], ["steam", 6.5, 8.2, 0, 60, 16]],
+    snd: "aaah 1.6; uhoh 4.4; eeeek 5.8; rocket 6.4 .4; whee 7.6; phew 9.6; heehee 12.2" });
+  story("dx_offroader_o", { name: "off-roader", bg: "mountains", w: 340, gy: 1260, tune: "tune_bouncy2", seed: 74, cam: [540, 880, 1.15],
+    X: [[0, 880], [11.2, 360, "l"], [15, 350]], H: [[0, 0], [11.2, 320, "l"], [15, 325]], S: [[0, 1], [11.2, 0.74], [15, 0.74]],
+    mods: [["hops", 0, 3, 10, 3], ["tilt", 3, 4.6, 14], ["tilt", 6, 8.6, 30], ["shake", 6.6, 8.2, 5, 9], ["hop", 9, 60], ["hop", 11.6, 50], ["wig", 12.2, 14, 4, 1.5]],
+    fx: [["trail", 0.2, 11, 30, DUST]], beds: [["engine_putter", 0.14, 0, 11.2]], snd: "hmm 1.6; uhoh 3.2; eeeek 6.4; ohhh 7.6; phew 9; yaaay 11.6; tadaa 12.4 .3" });
+  story("dx_helicopter_h", { name: "helicopter", bg: "mountains", w: 320, tune: "tune_floaty", seed: 75, cam: [512, 520, 1.12], bob: [10, 0.9], B: [[0, 1], [10.6, 1], [11.2, 0]],
+    X: [[0, 300], [4, 300], [5.2, 170, "o"], [7.4, 300], [11.2, 640], [15, 640]], Y: [[0, 330], [7.4, 330], [11.2, 500], [15, 500]], S: [[0, 1], [7.4, 1], [11.2, 0.5], [15, 0.5]],
+    mods: [["tilt", 4, 7, -34], ["shake", 4.2, 6.4, 6, 9], ["squash", 11.2, 0.4, 0.14]],
+    fx: [["wind", [[0, 0], [3.8, 0], [4.1, -1.9], [6.4, -1.5], [7.4, 0]], 150, 800], ["sparkle", 11.3, 12.6, 12]],
+    snd: "hmm 2; gust 3.9 .55; eeeek 4.4; uhoh 6; phew 7.6; whee 9.4; tadaa 11.3 .4; yaaay 12.6" });
+  story("dx_racingcar_2", { name: "racing car", bg: "mountains", w: 320, gy: 1270, tune: "tune_race", seed: 76, cam: [540, 880, 1.15],
+    X: [[0, 320], [2.5, 720, "i"], [5, 330, "i"], [7.5, 710, "i"], [10, 360, "i"], [12, 540, "o"], [15, 550]], flip: [[2.5, 5], [7.5, 10]],
+    H: [[0, 0], [2.5, 70], [5, 150], [7.5, 230], [10, 300], [12, 330], [15, 330]], S: [[0, 1], [10, 0.74], [15, 0.72]],
+    mods: [["tilt", 2.1, 2.9, -18], ["tilt", 4.6, 5.4, 22], ["tilt", 7.1, 7.9, -26], ["tilt", 9.6, 10.4, 30], ["wig", 12.2, 14, 4, 1.5]],
+    fx: [["dust", 2.5, null, 0, 14, 240, DUST], ["dust", 5, null, 0, 16, 260, DUST], ["dust", 7.5, null, 0, 18, 280, DUST], ["dust", 10, null, 0, 20, 300, DUST], ["trail", 0.2, 12, 30, DUST]],
+    snd: "zoom_away 0.2 .3; skid 2.3 .35; whee 3.2; skid 4.8 .35; skid 7.3 .4; eek 7.6; skid 9.8 .4; phew 12.2; yaaay 13.2" });
   /*STORIES*/
   /* ---------------------------------------------------------------- loading */
   var IMG = {}, AC = null, BUF = {};
