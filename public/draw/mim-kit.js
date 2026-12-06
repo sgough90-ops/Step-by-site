@@ -7,7 +7,7 @@
    A drawing without a kit film keeps its earlier Make it move. */
 (function () {
   "use strict";
-  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "2";
+  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "3";
   function G(id) { return document.getElementById(id); }
   function clamp(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return x < a ? a : x > b ? b : x; }
   function seg(t, a, b) { return b > a ? clamp((t - a) / (b - a)) : (t >= b ? 1 : 0); }
@@ -73,7 +73,7 @@
     var F = this, p = F.pose(t), z = cam[2], k = (p.k == null ? 1 : p.k) * z;
     var al = p.alpha == null ? 1 : p.alpha; if (al <= 0.01) return;
     g.save(); g.globalAlpha = al; g.translate(F.fx(cam, p.x), F.fy(cam, p.y)); g.rotate((p.rot || 0) * Math.PI / 180);
-    g.scale((p.sx == null ? 1 : p.sx) * k, (p.sy == null ? 1 : p.sy) * k);
+    g.scale((p.sx == null ? 1 : p.sx) * k * (F.def.mirror ? -1 : 1), (p.sy == null ? 1 : p.sy) * k);
     g.shadowColor = "rgba(0,20,40,0.28)"; g.shadowBlur = 16; g.shadowOffsetX = 5; g.shadowOffsetY = 7;
     g.drawImage(F.sp, -F.pw / 2, -F.ph / 2, F.pw, F.ph); g.restore();
   };
@@ -137,12 +137,14 @@
   };
   Film.prototype.render = function (g, t) {
     var F = this, cam = F.camera(t), i;
+    if (F.def.mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); }
     F.background(g, t, cam); F.shadow(g, t, cam);
     for (i = 0; i < F.behind.length; i++) F.behind[i](g, t, cam);
     F.sprite(g, t, cam);
     for (i = 0; i < F.front.length; i++) F.front[i](g, t, cam);
     F.drawPuffs(g, t, cam);
     for (i = 0; i < F.post.length; i++) F.post[i](g, t, cam);
+    if (F.def.mirror) g.restore();
   };
 
   /* ---------------------------------------------------------------- the films */
@@ -384,6 +386,211 @@
       });
       F.puff(INK, X0, Y0, 18, 200, { up: 50, life: [0.5, 1.2], r: [2, 7], drag: 3.5, jitter: 40 });
       for (i = 0; i < 18; i++) { var tt = GO + 0.05 + 0.45 * i / 18, p = F.pose(tt); F.puff(tt, p.x - F.u(40, 150), p.y + F.u(-60, 70), 1, 30, { up: 70, life: [0.7, 1.5], r: [2.5, 8], drag: 3, jitter: 4 }); }
+    }
+  };
+
+  /* ---------------------------------------------------------------- shared story pieces (batch 2 on) */
+  /* bubbles that rise to a spot and pop there: L = [{t0, t, x, y, r, fx, fy}] */
+  function poppers(F, L, where) {
+    L.forEach(function (q) { F.puff(q.t, q.x, q.y, Math.round(8 + q.r * 0.5), 150 + q.r * 5, { up: 40, life: [0.35, 0.8], r: [1.6, 2.2 + q.r * 0.14], drag: 4.5, jitter: q.r * 0.4 }); });
+    (where || F.front).push(function (g, t, cam) {
+      L.forEach(function (q) {
+        if (t >= q.t0 && t < q.t) { var u = seg(t, q.t0, q.t), wob = 0.07 * sin(TAU * 3.1 * t), r = q.r * (0.55 + 0.45 * u); F.bubble(g, cam, lerp(q.fx == null ? q.x : q.fx, q.x, u) + 9 * sin(TAU * 1.3 * (t - q.t0)) * (1 - u), lerp(q.fy == null ? q.y + 330 : q.fy, q.y, Math.pow(u, 0.9)), r * (1 + wob), r * (1 - wob), Math.min(1, (t - q.t0) / 0.2)); }
+        var v = t - q.t; if (v >= 0 && v < 0.24) { F.ring(g, cam, q.x, q.y, q.r * (1 + 2.2 * eout(v / 0.24, 2)), 5 * (1 - v / 0.24) + 1.5, 0.7 * Math.pow(1 - v / 0.24, 1.3)); F.glow(g, cam, q.x, q.y, q.r * 1.5, 0.5 * Math.max(0, 1 - v / 0.12)); }
+      });
+    });
+  }
+  /* a current, shown as streaks of light: FK = keys of how hard it pushes (+ right, - left) */
+  function current(F, FK, ya, yb, n) {
+    var S = [], OFF = [0], i; for (i = 0; i < (n || 46); i++) S.push([F.u(0, F.BW), F.u(ya, yb), F.u(60, 170), F.u(0.5, 1)]);
+    for (i = 1; i <= DUR * 50 + 2; i++) OFF.push(OFF[i - 1] + kf((i - 1) * 0.02, FK) * 0.02 * 620);
+    F.front.push(function (g, t, cam) {
+      var f = kf(t, FK); if (Math.abs(f) < 0.03) return; var off = OFF[Math.min(OFF.length - 1, Math.round(t * 50))], w = F.BW + 280;
+      g.save(); g.strokeStyle = "#fff"; g.lineCap = "round"; g.lineWidth = 2.2;
+      for (var j = 0; j < S.length; j++) { var s = S[j], xx = (((s[0] + off * s[3]) % w) + w) % w - 140, yy = F.fy(cam, s[1] + 6 * sin(xx / 70)); g.globalAlpha = 0.36 * s[3] * Math.abs(f); g.beginPath(); g.moveTo(F.fx(cam, xx), yy); g.lineTo(F.fx(cam, xx + s[2] * Math.abs(f)), yy); g.stroke(); }
+      g.restore();
+    });
+  }
+  /* a stream of bubbles from the sea bed between two times */
+  function vent(F, x, y, ta, tb, n, o) { for (var i = 0; i < n; i++) F.puff(lerp(ta, tb, (i + F.rand()) / n), x, y, 1, 40, { up: (o && o.up) || 190, life: [0.9, 1.6], r: [3, 9], spread: [250, 290], drag: 3, jitter: (o && o.j) || 26 }); }
+
+  /* y is for yeti crab: warm bubbles from below tickle it */
+  FILMS.dx_yeticrab_y = {
+    name: "yeti-crab", bg: "deepsea", width: 270, aspect: 1, seed: 21,
+    music: [["tune_bouncy1", 0, 15, 0.5]], beds: [["bubbles", 0.06]],
+    cues: [["flurry", 2.0, 0.4], ["heehee2", 2.3, 0.55, 1], ["flurry", 5.6, 0.4], ["haha", 5.9, 0.55, 1], ["flurry", 9.2, 0.5], ["whee2", 9.7, 0.55, 1], ["plop", 11.9, 0.4], ["phew2", 12.6, 0.5, 1]],
+    setup: function (F) {
+      var GY = 1270, X0 = 500; F.shadowY = GY + 110;
+      var XK = [[0, X0], [2.2, X0], [3.6, X0 + 210, "o"], [5.8, X0 + 210], [7.2, X0 - 190, "o"], [9.3, X0 - 190], [11.9, X0, "io"], [DUR, X0]];
+      function tick(t) { return (seg(t, 2.1, 2.3) * (1 - seg(t, 3.5, 3.9))) + (seg(t, 5.7, 5.9) * (1 - seg(t, 7.1, 7.5))); }
+      F.pose = function (t) {
+        var x = kf(t, XK), k = tick(t), y = GY - 4 * Math.abs(sin(TAU * 0.8 * t)), rot = 0, lift = sin(Math.PI * seg(t, 9.3, 11.9));
+        x += 5 * sin(TAU * 9 * t) * k; y -= 12 * Math.abs(sin(TAU * 6 * t)) * k; rot = 7 * sin(TAU * 4.5 * t) * k;   /* scuttles sideways, giggling */
+        y -= 360 * lift; rot += 14 * sin(TAU * 1.5 * t) * lift;                                                   /* the big burst lifts it right up */
+        var u = t - 11.9; if (u >= 0 && u < 0.6) { var sq = sin(Math.PI * u / 0.6); return { x: x, y: y + 6 * sq, rot: rot, sx: 1 + 0.12 * sq, sy: 1 - 0.12 * sq }; }
+        return { x: x, y: y, rot: rot };
+      };
+      F.cam = function (t) { return [kf(t, [[0, 512], [3.6, 600], [7.2, 430], [9.3, 440], [11.9, 512], [DUR, 512]]), 1130 - 150 * sin(Math.PI * seg(t, 9.3, 11.9)), kf(t, [[0, 1.12], [9.3, 1.16], [10.6, 1.0], [11.9, 1.12], [DUR, 1.12]])]; };
+      vent(F, X0, GY + 90, 2.0, 3.3, 34); vent(F, X0 + 210, GY + 90, 5.6, 6.9, 34); vent(F, X0 - 190, GY + 90, 9.2, 10.9, 90, { up: 300, j: 60 });
+      F.ambient([[180, 1290, 0.5, 5], [900, 1320, 6.2, 4.5]]);
+    }
+  };
+
+  /* z is for zooplankton: looks huge, until the camera pulls back */
+  FILMS.dx_zooplankton_z = {
+    name: "zooplankton", bg: "deepsea", width: 380, aspect: 1, seed: 22,
+    music: [["tune_sea", 0, 15, 0.5]], beds: [["bubbles", 0.06]],
+    cues: [["whistle_down", 3.0, 0.3], ["oooh", 3.3, 0.5, 1], ["whistle_down", 6.0, 0.3], ["uhoh2", 6.4, 0.5, 1], ["whistle_down", 9.0, 0.3], ["heehee2", 10.4, 0.5, 1], ["whistle_up", 13.0, 0.3], ["tadaa", 13.6, 0.5, 1]],
+    setup: function (F) {
+      var B = 0.5;
+      function far(t) { return kf(t, [[0, 0], [3.0, 0], [3.5, 1, "o"], [6.0, 1], [6.5, 2, "o"], [9.0, 2], [9.5, 3, "o"], [13.0, 3], [13.6, 0, "io"], [DUR, 0]]); }
+      F.pose = function (t) {
+        var f = far(t), k = Math.pow(0.42, f), ph = t * 32 / DUR;
+        return { x: 512 + 40 * sin(Math.PI * ph / 2) * k, y: 720 - 30 * Math.abs(sin(Math.PI * ph)) * k, rot: 10 * sin(Math.PI * ph / 2), k: k, sx: 1 + 0.05 * Math.cos(TAU * ph), sy: 1 - 0.05 * Math.cos(TAU * ph) };
+      };
+      F.cam = function (t) { var f = far(t); return [512, 760, lerp(1.5, 0.85, f / 3)]; };
+      F.ambient([[180, 1250, 0.5, 5], [860, 1300, 6.2, 4.5], [300, 1350, 10.4, 4], [700, 1200, 3.1, 5]]);
+    }
+  };
+
+  /* X is for X-ray fish: swims hard against the current */
+  FILMS.dx_xrayfish_x = {
+    name: "x-ray-fish", bg: "river", width: 300, aspect: 1.2, seed: 23,
+    music: [["tune_bouncy1", 0, 5.4, 0.5], ["tune_bouncy1", 6.6, 15, 0.5]], beds: [["bubbles", 0.06]],
+    cues: [["gust", 5.3, 0.5], ["aaah2", 5.5, 0.55, 1], ["hmm2", 6.7, 0.5, 1], ["gust", 11.0, 0.4], ["brrr", 11.2, 0.5, 1], ["phew2", 12.5, 0.5, 1]],
+    setup: function (F) {
+      var Y0 = 1010, FK = [[0, -0.35], [5.2, -0.35], [5.5, -1.3, "o"], [6.3, -1.3], [6.8, -0.35], [10.9, -0.35], [11.2, -1.1, "o"], [12.0, -1.1], [12.5, -0.35], [DUR, -0.35]];
+      var XK = [[0, 330], [5.4, 600, "l"], [6.3, 60, "o"], [6.9, 90], [11.1, 640, "l"], [12.1, 600], [12.6, 610], [DUR, 330]];
+      F.pose = function (t) {
+        var x = kf(t, XK), y = Y0 + 10 * sin(TAU * 0.8 * t), rot = 4 * sin(TAU * 2.4 * t), sx = 1, sy = 1, u = seg(t, 5.4, 6.3);
+        x += 7 * sin(TAU * 2.4 * t);                                             /* wriggles as it swims */
+        if (u > 0 && u < 1) { rot = -360 * eout(u, 2); y -= 60 * sin(Math.PI * u); }       /* whooshed back, head over tail */
+        if (t >= 11.1 && t < 12.1) { x += 4 * sin(TAU * 13 * t); rot = -8; sx = 1.1; sy = 0.92; }   /* hangs on this time */
+        return { x: x, y: y, rot: rot, sx: sx, sy: sy };
+      };
+      F.cam = function (t) { return [kf(t, [[0, 440], [5.4, 560, "l"], [6.4, 400, "o"], [11.1, 580, "l"], [DUR, 440]]), 1003, kf(t, [[0, 1.25], [5.4, 1.32, "l"], [6.4, 1.22, "o"], [11.1, 1.32, "l"], [DUR, 1.25]])]; };
+      current(F, FK, 800, 1230, 50);
+      for (var i = 0; i < 26; i++) { var tt = F.u(5.4, 6.2), p = F.pose(tt); F.puff(tt, p.x + F.u(-60, 120), p.y + F.u(-60, 60), 1, 30, { up: 60, life: [0.6, 1.3], r: [2.5, 8], drag: 3, jitter: 4 }); }
+    }
+  };
+
+  /* 5 is a piranha: chomps little bubbles, then bites a big one */
+  FILMS.dx_piranha_5 = {
+    name: "piranha", bg: "river", mirror: true, width: 300, aspect: 1.1, seed: 24,
+    music: [["tune_sea", 0, 7.11, 0.5], ["tune_sea", 10.11, 15, 0.5]], beds: [["bubbles", 0.06]],
+    cues: [["pop", 1.61, 0.4], ["pop", 3.11, 0.4], ["pop", 4.61, 0.45], ["heehee2", 4.9, 0.5, 1], ["oooh", 7.2, 0.5, 1], ["pop", 8.61, 0.85], ["eeeek2", 8.67, 0.6, 1], ["zip", 8.8, 0.5], ["bonk", 9.5, 0.5], ["uhoh2", 10.5, 0.5, 1]],
+    setup: function (F) {
+      var Y0 = 1000, X0 = 330, T = [1.61, 3.11, 4.61], BIG = 8.61;
+      F.pose = function (t) {
+        var x = X0, y = Y0 + 9 * sin(TAU * 0.8 * t), rot = 0, sx = 1, sy = 1, i, u;
+        for (i = 0; i < 3; i++) { u = t - (T[i] - 0.16); if (u >= 0 && u < 0.5) { var j = sin(Math.PI * seg(u, 0, 0.5)); x += 120 * j; sx = 1 + 0.16 * j; sy = 1 - 0.1 * j; rot = -6 * j; } }   /* snap! */
+        if (t >= 6.2 && t < BIG) { u = seg(t, 6.2, BIG - 0.2); x = X0 + 150 * eio(u); rot = -10 * u; sx = 1 - 0.06 * u; if (t > BIG - 0.16) { x += 60 * seg(t, BIG - 0.16, BIG); } }
+        else if (t >= BIG && t < 10.4) { u = seg(t, BIG, 9.5); x = X0 + 210 - 620 * eout(u, 2); rot = -720 * eout(u, 2); y = Y0 - 90 * sin(Math.PI * u); if (t > 9.5) { rot = 0; x = -80; } }
+        else if (t >= 10.4) { u = seg(t, 10.4, 12.6); x = lerp(-80, X0, eio(u)); rot = 9 * sin(TAU * 1.5 * (t - 10.4)) * (1 - seg(t, 10.4, 13.6)); }   /* comes back, dizzy */
+        return { x: x, y: y, rot: rot, sx: sx, sy: sy };
+      };
+      F.cam = function (t) { var u = t - BIG; return [kf(t, [[0, 470], [6.2, 470], [BIG, 560], [9.4, 420, "o"], [12.6, 470], [DUR, 470]]) + (u >= 0 && u < 0.45 ? 10 * Math.exp(-9 * u) * sin(TAU * 11 * u) : 0), 1003, kf(t, [[0, 1.25], [6.2, 1.25], [BIG, 1.42], [9.2, 1.22, "o"], [DUR, 1.25]])]; };
+      var nx = X0 + F.pw * 0.5 + 100;
+      poppers(F, [{ t0: 0.5, t: T[0], x: nx, y: Y0 - 6, r: 13 }, { t0: 2.0, t: T[1], x: nx + 6, y: Y0 + 4, r: 15 }, { t0: 3.5, t: T[2], x: nx - 4, y: Y0 - 2, r: 17 }, { t0: 5.6, t: BIG, x: X0 + 210 + F.pw * 0.5 + 62, y: Y0 - 4, r: 64, fy: 1500 }]);
+      for (var i = 0; i < 30; i++) { var tt = F.u(BIG + 0.05, BIG + 0.8), p = F.pose(tt); F.puff(tt, p.x + F.u(-40, 140), p.y + F.u(-70, 70), 1, 30, { up: 70, life: [0.7, 1.6], r: [2.5, 9], drag: 3, jitter: 4 }); }
+    }
+  };
+
+  /* S is for Seahorse: goes to look at the sand, and a bubble bowls it over */
+  FILMS.dx_seahorse_s = {
+    name: "seahorse", bg: "reef", width: 250, aspect: 0.62, seed: 25,
+    music: [["tune_floaty", 0, 5.2, 0.5], ["tune_floaty", 8.2, 15, 0.5]], beds: [["bubbles", 0.07]],
+    cues: [["hmm2", 3.6, 0.5, 1], ["pop", 5.5, 0.8], ["aaah2", 5.56, 0.55, 1], ["whistle_up", 5.7, 0.2], ["oooh", 8.4, 0.5, 1], ["pop", 11.0, 0.3], ["eek2", 11.05, 0.5, 1], ["heehee2", 12.4, 0.5, 1]],
+    setup: function (F) {
+      var X0 = 430, Y0 = 820, SX = 560, SY = 1080, POP = 5.5; F.shadowY = 1215;
+      F.pose = function (t) {
+        var x = X0, y = Y0 + 10 * sin(TAU * 0.8 * t), rot = 3 * sin(TAU * 0.4 * t), u, k = 1;
+        if (t >= 1.6 && t < POP) { u = eio(seg(t, 1.6, 3.4)); x = lerp(X0, SX - 70, u); y = lerp(Y0, SY - 120, u) + 6 * sin(TAU * 0.8 * t); rot = 16 * eio(seg(t, 3.4, 4.2)); }           /* drifts down and peers at the sand */
+        else if (t >= POP && t < 8.2) { u = seg(t, POP, 7.4); x = SX - 70 - 120 * eout(u, 2); y = SY - 120 - 430 * eout(u, 2) + 40 * seg(t, 7.4, 8.2); rot = 16 - 720 * eout(u, 2.2); }   /* bowled over, head over tail */
+        else if (t >= 8.2 && t < 12.2) {
+          u = eio(seg(t, 8.6, 10.6)); x = lerp(SX - 190, SX - 110, u); y = lerp(SY - 510, SY - 150, u) + 6 * sin(TAU * 0.8 * t); rot = 10 * seg(t, 10.2, 10.8);
+          var v = t - 11.0; if (v >= 0 && v < 0.8) { var j = sin(Math.PI * seg(v, 0, 0.35)); y -= 60 * j * (1 - seg(v, 0.35, 0.8)); x -= 50 * eout(v / 0.8); rot = -8 * j; }
+          else if (v >= 0.8) x -= 50;
+        } else if (t >= 12.2) { u = eio(seg(t, 12.2, 14.6)); x = lerp(SX - 160, X0, u); y = lerp(SY - 150, Y0, u) + 10 * sin(TAU * 0.8 * t) * u; rot = 3 * sin(TAU * 0.4 * t) * u; }
+        return { x: x, y: y, rot: rot, k: k };
+      };
+      F.cam = function (t) { var u = t - POP; return [kf(t, [[0, 470], [3.4, 520], [POP, 520], [7.4, 470, "o"], [DUR, 470]]) + (u >= 0 && u < 0.45 ? 9 * Math.exp(-9 * u) * sin(TAU * 11 * u) : 0), kf(t, [[0, 900], [3.4, 940], [POP, 940], [7.0, 760, "o"], [10.6, 940], [DUR, 900]]), kf(t, [[0, 1.08], [3.4, 1.22], [POP, 1.26], [7.0, 1.04, "o"], [10.6, 1.2], [DUR, 1.08]])]; };
+      poppers(F, [{ t0: 4.3, t: POP, x: SX, y: SY - 40, r: 58, fy: SY + 70, fx: SX }, { t0: 10.4, t: 11.0, x: SX - 10, y: SY - 60, r: 11, fy: SY + 40, fx: SX - 10 }]);
+      F.ambient([[170, 1120, 0.4, 5], [840, 1010, 2.6, 6], [905, 1180, 9.3, 4.5], [120, 1000, 11.2, 5.5]]);
+    }
+  };
+
+  /* S is for Submarine: comes up for a look and a bubble pops on its nose */
+  FILMS.dx_submarine_s = {
+    name: "submarine", bg: "reef", mirror: true, width: 400, aspect: 1.3, seed: 26,
+    music: [["tune_sneaky", 0, 6.08, 0.5], ["tune_sneaky", 9.1, 15, 0.5]], beds: [["bubbles", 0.07]],
+    cues: [["toot", 0.9, 0.3], ["whistle_up", 3.0, 0.2], ["hmm2", 5.3, 0.5, 1], ["pop", 6.68, 0.8], ["eek2", 6.74, 0.6, 1], ["whistle_down", 6.95, 0.3], ["snow_whump", 7.75, 0.5], ["phew2", 9.6, 0.5, 1], ["toot", 12.4, 0.3]],
+    setup: function (F) {
+      var POP = 6.68, YT = 430, YB = 1010, YM = 800; F.surfY = 255; F.shadowY = 1215;
+      F.pose = function (t) {
+        var x = kf(t, [[0, 330], [3.0, 450, "l"], [POP, 520], [7.7, 500], [9.4, 500], [DUR, 330]]), y, rot = 0, sx = 1, sy = 1, u;
+        if (t < 3.0) y = YM + 8 * sin(TAU * 0.8 * t);
+        else if (t < POP) { u = eio(seg(t, 3.0, 5.2)); y = lerp(YM, YT, u) + 5 * sin(TAU * 0.8 * t); rot = -12 * sin(Math.PI * seg(t, 3.0, 5.2)); }
+        else if (t < 7.7) { u = t - POP; var hop = sin(Math.PI * seg(u, 0, 0.22)); y = YT - 30 * hop; if (u > 0.22) { var v = ein(seg(u, 0.22, 1.02), 1.8); y = lerp(YT, YB, v); rot = 26 * sin(Math.PI * seg(u, 0.22, 1.02)); sy = 1 + 0.12 * sin(Math.PI * v); } }
+        else if (t < 9.4) { u = t - 7.7; var sq = sin(Math.PI * seg(u, 0, 0.4)); y = YB + 8 * sq; sx = 1 + 0.1 * sq; sy = 1 - 0.1 * sq; rot = 3 * sin(TAU * 5 * u) * (1 - seg(u, 0, 1.2)); }
+        else { u = eio(seg(t, 9.4, 13.4)); y = lerp(YB, YM, u) + 8 * sin(TAU * 0.8 * t) * u; rot = -6 * sin(Math.PI * seg(t, 9.4, 13.4)); }
+        return { x: x, y: y, rot: rot, sx: sx, sy: sy };
+      };
+      F.cam = function (t) { var u = t - POP; return [kf(t, [[0, 440], [POP, 520], [DUR, 440]]) + (u >= 0 && u < 0.45 ? 9 * Math.exp(-9 * u) * sin(TAU * 11 * u) : 0), kf(t, [[0, 860], [3.0, 860], [5.2, 640], [POP + 0.2, 640], [7.7, 912, "i"], [DUR, 860]]), kf(t, [[0, 1.05], [5.2, 1.14], [POP, 1.2], [7.7, 1.06, "o"], [DUR, 1.05]])]; };
+      poppers(F, [{ t0: 5.0, t: POP, x: 520 + F.pw * 0.5 + 16, y: YT - 4, r: 26, fy: YT + 420 }]);
+      for (var i = 0; i < 30; i++) { var tt = F.u(POP + 0.25, 7.7), p = F.pose(tt); F.puff(tt, p.x + F.u(-150, 150), p.y - F.u(20, 90), 1, 30, { up: 90, life: [0.7, 1.5], r: [2.5, 9], drag: 3, jitter: 4 }); }
+      F.puff(7.72, 500, 1150, 30, 260, { up: 40, life: [0.5, 1.2], r: [2, 7], spread: [190, 350], drag: 3.4, jitter: 60 });
+      F.ambient([[170, 1120, 0.4, 5], [840, 1010, 2.6, 6], [905, 1180, 9.3, 4.5]]);
+    }
+  };
+
+  /* N is for Nuclear submarine: dives into the dark, light on, and a bubble makes it jump */
+  FILMS.dx_nuclearsub_n = {
+    name: "nuclear-submarine", bg: "deepsea", width: 430, aspect: 1.4, seed: 27,
+    music: [["tune_sea", 0, 7.11, 0.45], ["tune_sea", 10.11, 15, 0.45]], beds: [["bubbles", 0.06]],
+    cues: [["whistle_down", 1.2, 0.2], ["shutter", 5.1, 0.5], ["oooh", 5.4, 0.5, 1], ["pop", 8.11, 0.7], ["eek2", 8.17, 0.6, 1], ["shutter", 8.9, 0.3], ["shutter", 9.2, 0.3], ["phew2", 10.3, 0.5, 1], ["whistle_up", 10.6, 0.2]],
+    setup: function (F) {
+      var POP = 8.11, YT = 520, YB = 1010;
+      function dark(t) { return eio(seg(t, 1.4, 4.6)) * (1 - eio(seg(t, 10.4, 13.2))); }
+      function lamp(t) { if (t < 5.1 || t > 12.6) return 0; if (t > 8.85 && t < 9.5) return (Math.floor((t - 8.85) / 0.11) % 2) ? 1 : 0.15; return 1 - seg(t, 11.8, 12.6); }
+      F.pose = function (t) {
+        var x = 470 + 30 * sin(TAU * t / DUR), u = eio(seg(t, 1.2, 4.8)), y = lerp(YT, YB, u) - (YB - YT) * eio(seg(t, 10.4, 14.2)) + 7 * sin(TAU * 0.8 * t), rot = 9 * sin(Math.PI * seg(t, 1.2, 4.8)) - 8 * sin(Math.PI * seg(t, 10.4, 14.2)), sx = 1, sy = 1, v = t - POP;
+        if (v >= 0 && v < 0.8) { var hop = sin(Math.PI * seg(v, 0, 0.3)); y -= 70 * hop * (1 - seg(v, 0.3, 0.8)); x -= 60 * eout(seg(v, 0, 0.5)) * (1 - seg(v, 0.5, 0.8)); sx = 1 - 0.1 * hop; sy = 1 + 0.14 * hop; rot -= 10 * hop; }
+        return { x: x, y: y, rot: rot, sx: sx, sy: sy };
+      };
+      F.cam = function (t) { var p = F.pose(t), u = t - POP; return [512 + (u >= 0 && u < 0.45 ? 9 * Math.exp(-9 * u) * sin(TAU * 11 * u) : 0), p.y + 20, kf(t, [[0, 1.0], [4.8, 1.1], [POP, 1.22], [9.0, 1.1, "o"], [DUR, 1.0]])]; };
+      F.behind.push(function (g, t, cam) { F.darken(g, 0.84 * dark(t)); var l = lamp(t) * dark(t); if (l > 0.02) { var p = F.pose(t); F.glow(g, cam, p.x + F.pw * 0.5 + 150, p.y, 210, 0.5 * l, [255, 240, 170]); F.glow(g, cam, p.x + F.pw * 0.5 + 40, p.y, 90, 0.6 * l, [255, 250, 210]); } });
+      F.front.push(function (g, t, cam) { var d = dark(t), l = lamp(t); F.darken(g, 0.5 * d * (1 - 0.6 * l)); });
+      poppers(F, [{ t0: 6.3, t: POP, x: 470 + 28 + F.pw * 0.5 + 120, y: YB - 6, r: 24, fy: YB + 380 }]);
+      F.ambient([[180, 1290, 0.5, 5], [900, 1320, 6.2, 4.5]]);
+    }
+  };
+
+  /* G is for Goldfish: blows a bubble, swims into it and floats to the top inside it */
+  FILMS.dx_goldfish_g = {
+    name: "goldfish", bg: "river", mirror: true, width: 270, aspect: 1.1, seed: 28,
+    music: [["tune_sunshine", 0, 15, 0.5]], beds: [["bubbles", 0.06]],
+    cues: [["whistle_up", 1.6, 0.2], ["oooh", 4.0, 0.5, 1], ["boing", 5.0, 0.4], ["whee2", 6.0, 0.5, 1], ["pop", 8.4, 0.8], ["splash", 8.45, 0.4], ["uhoh2", 8.6, 0.5, 1], ["plop", 9.6, 0.4], ["heehee2", 11.2, 0.5, 1]],
+    setup: function (F) {
+      var X0 = 380, Y0 = 1040, BR = 150, IN = 5.0, POP = 8.4, SY = 800; F.surfY = 760;
+      function bx(t) { return X0 + F.pw * 0.5 + 40 + 150 * seg(t, 1.6, 4.0) - (X0 + F.pw * 0.5 + 190 - 520) * eio(seg(t, IN, 5.6)); }
+      function by(t) { return Y0 - (Y0 - SY - 70) * ein(seg(t, 5.6, POP), 1.6); }
+      function br(t) { return BR * eout(seg(t, 1.6, 4.0), 2); }
+      F.pose = function (t) {
+        var x = X0, y = Y0 + 9 * sin(TAU * 0.8 * t), rot = 0, sx = 1, sy = 1, k = 1, u;
+        if (t >= 1.6 && t < 4.0) { var puffing = 0.5 + 0.5 * sin(TAU * 2.5 * t); sx = 1 - 0.05 * puffing; sy = 1 + 0.05 * puffing; }      /* blowing */
+        else if (t >= IN && t < 5.6) { u = eio(seg(t, IN, 5.6)); x = lerp(X0, 520, u); k = lerp(1, 0.82, u); }
+        else if (t >= 5.6 && t < POP) { u = seg(t, 5.6, POP); x = 520 + 8 * sin(TAU * 3 * u); y = by(t) + 5 * Math.cos(TAU * 2.6 * u); k = 0.82; rot = -14 * sin(TAU * 1.2 * u); }
+        else if (t >= POP && t < 9.6) { u = seg(t, POP, 9.6); x = 520; y = lerp(by(POP), Y0 - 60, ein(u, 2)) - 70 * sin(Math.PI * seg(u, 0, 0.4)); k = lerp(0.82, 1, u); rot = 200 * u; }
+        else if (t >= 9.6) { u = eio(seg(t, 9.6, 13.4)); x = lerp(520, X0, u); y = lerp(Y0 - 60, Y0, u) + 9 * sin(TAU * 0.8 * t) * u; rot = 200 * (1 - eout(seg(t, 9.6, 10.6), 2)) * 0 + 8 * sin(TAU * 1.5 * (t - 9.6)) * (1 - seg(t, 9.6, 12)); }
+        return { x: x, y: y, rot: rot, sx: sx, sy: sy, k: k };
+      };
+      F.cam = function (t) { var u = t - POP; return [470 + (u >= 0 && u < 0.45 ? 9 * Math.exp(-9 * u) * sin(TAU * 11 * u) : 0), kf(t, [[0, 1003], [5.6, 1003], [POP, 900], [9.8, 1003], [DUR, 1003]]), kf(t, [[0, 1.25], [4.0, 1.3], [POP, 1.2], [DUR, 1.25]])]; };
+      function bub(g, t, cam) { if (t < 1.6 || t >= POP) return; var r = br(t), wob = 0.04 * sin(TAU * 1.3 * t) + (t >= IN ? 0.1 * damped(seg(t, IN, IN + 0.6), 3, 4) : 0); F.bubble(g, cam, bx(t), by(t), r * (1 + wob), r * (1 - wob), 1); }
+      F.behind.push(function (g, t, cam) { if (t < IN + 0.25) bub(g, t, cam); });
+      F.front.push(function (g, t, cam) { if (t >= IN + 0.25) bub(g, t, cam); });
+      F.post.push(function (g, t, cam) { var u = t - POP; if (u >= 0 && u < 0.5) { F.ring(g, cam, 520, SY - 20, 50 + 300 * eout(u / 0.5, 2), 5, 0.6 * (1 - u / 0.5), 0.22); F.glow(g, cam, 520, by(POP), 150, 0.5 * Math.max(0, 1 - u / 0.2)); } });
+      F.puff(POP, 520, by(POP), 40, 420, { up: 80, life: [0.5, 1.4], r: [2.5, 11], drag: 3.4, jitter: 50 });
     }
   };
 
