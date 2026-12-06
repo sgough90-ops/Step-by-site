@@ -7,7 +7,7 @@
    A drawing without a kit film keeps its earlier Make it move. */
 (function () {
   "use strict";
-  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "1";
+  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "2";
   function G(id) { return document.getElementById(id); }
   function clamp(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return x < a ? a : x > b ? b : x; }
   function seg(t, a, b) { return b > a ? clamp((t - a) / (b - a)) : (t >= b ? 1 : 0); }
@@ -396,7 +396,7 @@
     if (!BUF[n]) { BUF[n] = fetch(BASE + "snd/" + n + ".mp3?v=" + VER).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); }).then(function (ab) { return new Promise(function (res, rej) { var p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }); BUF[n].catch(function () { delete BUF[n]; }); }
     return BUF[n].catch(function () { return null; });
   }
-  function sounds(def) { var n = {}; (def.music || []).concat(def.beds || [], def.cues || []).forEach(function (c) { n[c[0]] = 1; }); return Object.keys(n); }
+  function sounds(def) { var n = { scribble: 1 }; (def.music || []).concat(def.beds || [], def.cues || []).forEach(function (c) { n[c[0]] = 1; }); return Object.keys(n); }
 
   /* ---------------------------------------------------------------- the player */
   var css = document.createElement("style");
@@ -435,6 +435,7 @@
     (def.music || []).forEach(function (m) { one(m[0], m[1], m[3], m[1], m[2] - m[1], 0, false, m[2] < DUR); });
     (def.beds || []).forEach(function (m) { one(m[0], 0, m[1], 0, DUR, 0, true, true); });
     (def.cues || []).forEach(function (c) { one(c[0], c[1], c[2] * 0.9, 0, 0, c[3] ? 1.19 : 0); });
+    one("scribble", DUR + 0.02, 0.9);   /* the end page's pencil scribble */
   }
   function record(p) {
     var cv = G("mkcv"); if (p.file || !window.MediaRecorder || !cv.captureStream || !AC) return;
