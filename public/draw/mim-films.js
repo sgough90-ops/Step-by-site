@@ -1203,6 +1203,8 @@
   }, true);
   window.__mimFilms = {
     films: FILMS, open: open, close: close, play: play,
+    /* 6 Dec 2026: the kit films (mim-kit.js) share through the same grown-ups question */
+    share: function (f) { build(); SHAREF = f; gateOpen(); },
     /* used by the app's camera page: a drawing whose films can wear the child's own face */
     hasFace: function (k) { return !!(FILMS[k] && FILMS[k].face); },
     withFace: function (k, blob) { OWNK = null; SRC = null; setFace(k, blob, "cam"); open(k); },

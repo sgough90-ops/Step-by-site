@@ -23,3 +23,10 @@ address and page title follow the screen, and the browser's back and forward but
 renaming or removing drawings, so new drawings get an address.
 Google is still blocked until launch (robots.txt and the app's noindex tag). At launch: allow in robots.txt, add
 `Sitemap: https://step-by.com/sitemap.xml`, and remove the app's noindex tag.
+
+## Make it move kit films (6 Dec 2026)
+`public/draw/mim-kit.js` plays a film put together on the device: a place photo (`public/mim-kit/bg/`), the child's own
+cut-out drawing moved as one piece, and the shared vidIQ sound kit (`public/mim-kit/snd/`), ending on `mim-kit/end.jpg`.
+A drawing listed in its FILMS goes to its kit film after the photo (hook in `usePhoto` in the app page) and from the
+Make it move button on its photo in My drawings. Share uses the films' grown-ups question (`__mimFilms.share`).
+First five: king prawn, jellyfish, shark, urchin, octopus. Every other drawing keeps its earlier Make it move.
