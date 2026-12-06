@@ -7,7 +7,7 @@
    A drawing without a kit film keeps its earlier Make it move. */
 (function () {
   "use strict";
-  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "3";
+  var W = 720, H = 1280, DUR = 15, END = 2.6, TAU = Math.PI * 2, BASE = "mim-kit/", VER = "4";
   function G(id) { return document.getElementById(id); }
   function clamp(x, a, b) { a = a == null ? 0 : a; b = b == null ? 1 : b; return x < a ? a : x > b ? b : x; }
   function seg(t, a, b) { return b > a ? clamp((t - a) / (b - a)) : (t >= b ? 1 : 0); }
@@ -113,7 +113,7 @@
     o = o || {}; var F = this, L = o.life || [0.7, 1.5], R = o.r || [2.5, 8], S = o.spread || [0, 360], j = o.jitter == null ? 10 : o.jitter;
     for (var i = 0; i < n; i++) {
       var a = F.u(S[0], S[1]) * Math.PI / 180, sp = F.u(0.35, 1) * speed;
-      F.puffs.push({ t0: t0, vx: Math.cos(a) * sp, vy: sin(a) * sp, x: x + F.u(-j, j), y: y + F.u(-j, j), life: F.u(L[0], L[1]), r: F.u(R[0], R[1]), up: F.u(0.6, 1.3) * (o.up == null ? 55 : o.up), ph: F.u(0, TAU), drag: o.drag || 2.6, rd: o.delay || 0 });
+      F.puffs.push({ t0: t0, vx: Math.cos(a) * sp, vy: sin(a) * sp, x: x + F.u(-j, j), y: y + F.u(-j, j), life: F.u(L[0], L[1]), r: F.u(R[0], R[1]), up: F.u(0.6, 1.3) * (o.up == null ? 55 : o.up), ph: F.u(0, TAU), drag: o.drag || 2.6, rd: o.delay || 0, rgb: o.rgb || null });
     }
   };
   Film.prototype.drawPuffs = function (g, t, cam) {
@@ -122,7 +122,9 @@
       var p = P[i], age = t - p.t0; if (age <= 0 || age >= p.life) continue;
       var e = (1 - Math.exp(-p.drag * age)) / p.drag, x = p.x + p.vx * e + 5 * sin(p.ph + 5.5 * age), y = p.y + p.vy * e - p.up * Math.pow(Math.max(0, age - p.rd), 1.15);
       if (F.surfY != null && y < F.surfY - 40) continue;
-      var u = age / p.life; F.bubble(g, cam, x, y, p.r * (0.75 + 0.35 * u), null, Math.min(1, age / 0.06) * (1 - u * u * u) * 0.95);
+      var u = age / p.life, al = Math.min(1, age / 0.06) * (1 - u * u * u) * 0.95;
+      if (p.rgb) { g.fillStyle = "rgba(" + p.rgb[0] + "," + p.rgb[1] + "," + p.rgb[2] + "," + al * 0.8 + ")"; g.beginPath(); g.arc(F.fx(cam, x), F.fy(cam, y), p.r * (0.7 + 0.6 * u) * cam[2], 0, TAU); g.fill(); }
+      else F.bubble(g, cam, x, y, p.r * (0.75 + 0.35 * u), null, al);
     }
   };
   /* quiet bubbles rising from the sea bed all the time; the times wrap round */
@@ -594,6 +596,129 @@
     }
   };
 
+  /* ---------------------------------------------------------------- story films written as data (batch 3 on)
+     story(key, d): d.X d.H d.R d.S are keys [time, value, ease]; H is the height above the ground line d.gy (or d.Y for a
+     plain y). d.mods are small moves added on top; d.fx is what the place does. See the lists just below. */
+  function num(v, t) { return v == null ? null : (typeof v === "number" ? v : kf(t, v)); }
+  var MOD = {
+    hop: function (p, t, m) { var u = seg(t, m[1], m[1] + (m[3] || 0.45)); if (u > 0 && u < 1) { var h = sin(Math.PI * u); p.y -= m[2] * h; p.sx *= 1 - 0.06 * h; p.sy *= 1 + 0.09 * h; } },
+    hops: function (p, t, m) { if (t >= m[1] && t < m[2]) { var e = seg(t, m[1], m[1] + 0.2) * (1 - seg(t, m[2] - 0.2, m[2])), h = Math.abs(sin(Math.PI * (t - m[1]) * m[4])); p.y -= m[3] * h * e; p.sy *= 1 + 0.05 * h * e; } },
+    shake: function (p, t, m) { if (t >= m[1] && t < m[2]) { var e = seg(t, m[1], m[1] + 0.15) * (1 - seg(t, m[2] - 0.15, m[2])); p.x += m[3] * sin(TAU * (m[4] || 12) * t) * e; } },
+    spin: function (p, t, m) { var u = seg(t, m[1], m[2]); if (u > 0 && u < 1) p.rot += 360 * m[3] * (m[4] === "l" ? u : eout(u, 2)); },
+    wig: function (p, t, m) { if (t >= m[1] && t < m[2]) { var e = seg(t, m[1], m[1] + 0.2) * (1 - seg(t, m[2] - 0.2, m[2])); p.rot += m[3] * sin(TAU * (m[4] || 3) * (t - m[1])) * e; } },
+    squash: function (p, t, m) { var u = seg(t, m[1], m[1] + (m[2] || 0.4)); if (u > 0 && u < 1) { var h = sin(Math.PI * u) * (m[3] || 0.15); p.sx *= 1 + h; p.sy *= 1 - h; p.y += p.ph * h * 0.5; } },
+    stretch: function (p, t, m) { var u = seg(t, m[1], m[2]); if (u > 0 && u < 1) { var h = sin(Math.PI * u) * m[3]; p.sx *= 1 + h; p.sy *= 1 - h * 0.6; } },
+    lean: function (p, t, m) { var u = seg(t, m[1], m[2]); if (u > 0 && u < 1) p.rot += m[3] * sin(Math.PI * u); },
+    tilt: function (p, t, m) { p.rot += m[3] * eio(seg(t, m[1], m[1] + 0.35)) * (1 - eio(seg(t, m[2] - 0.35, m[2]))); },
+    pulse: function (p, t, m) { if (t >= m[1] && t < m[2]) { var e = seg(t, m[1], m[1] + 0.2) * (1 - seg(t, m[2] - 0.2, m[2])), h = m[3] * sin(TAU * (m[4] || 2) * (t - m[1])) * e; p.sx *= 1 + h; p.sy *= 1 - h; } }
+  };
+  function story(key, d) {
+    d.width = d.w; d.aspect = d.asp == null ? 1 : d.asp; d.wobble = d.water ? 1 : 0;
+    d.music = d.music || [[d.tune || "tune_bouncy1", 0, DUR, 0.5]];
+    d.setup = function (F) {
+      var hasG = d.gy != null, mods = d.mods || [], bob = d.bob || (hasG ? [0, 0] : [8, 0.8]);
+      if (hasG && d.shadow !== false) F.shadowY = d.gy - 6;
+      F.pose = function (t) {
+        var k = num(d.S, t); if (k == null) k = 1;
+        var p = { x: num(d.X, t), y: 0, rot: num(d.R, t) || 0, sx: 1, sy: 1, k: k, ph: F.ph, alpha: d.A ? num(d.A, t) : 1 };
+        p.y = hasG ? d.gy - F.ph * k / 2 - (num(d.H, t) || 0) : num(d.Y, t);
+        var bk = d.B ? num(d.B, t) : 1; p.y += bob[0] * bk * sin(TAU * bob[1] * t);
+        if (d.roll) p.rot += (p.x - num(d.X, 0)) / d.roll * 180 / Math.PI;
+        for (var i = 0; i < mods.length; i++) MOD[mods[i][0]](p, t, mods[i]);
+        return p;
+      };
+      var c = d.cam || [];
+      F.cam = function (t) {
+        var p = d.follow ? F.pose(t) : null, cx = num(c[0], t), cy = num(c[1], t), z = num(c[2], t);
+        if (cx == null) cx = F.BW / 2; if (cy == null) cy = hasG ? d.gy - 330 : F.BH / 2; if (z == null) z = 1.1;
+        if (p) cx = lerp(cx, p.x, d.follow);
+        (d.knock || []).forEach(function (q) { var u = t - q; if (u >= 0 && u < 0.45) { var e = Math.exp(-9 * u) * 9; cx += e * sin(TAU * 11 * u); cy += e * Math.cos(TAU * 9 * u); } });
+        return [cx, cy, z];
+      };
+      (d.fx || []).forEach(function (f) { FX[f[0]](F, f, d); });
+    };
+    FILMS[key] = d;
+  }
+  function feet(F, t) { var p = F.pose(t); return [p.x, p.y + F.ph * (p.k == null ? 1 : p.k) / 2]; }
+  var WHITE = [255, 255, 255], DUST = [214, 190, 150], WATER = [200, 232, 255], SNOW = [250, 252, 255], MUD = [120, 86, 58], LEAF = [120, 180, 70], GOLD = [255, 226, 120];
+  var FX = {
+    /* ["rain", t0, t1, amount] */
+    rain: function (F, f) {
+      var D = [], i; for (i = 0; i < 130; i++) D.push([F.rand(), F.rand(), F.u(0.7, 1.3)]);
+      F.post.push(function (g, t) {
+        var a = seg(t, f[1], f[1] + 0.6) * (1 - seg(t, f[2] - 0.6, f[2])) * (f[3] || 1); if (a <= 0.01) return;
+        g.fillStyle = "rgba(40,60,90," + 0.22 * a + ")"; g.fillRect(0, 0, W, H);
+        g.save(); g.strokeStyle = "rgba(225,240,255," + 0.6 * a + ")"; g.lineWidth = 2.4; g.lineCap = "round"; g.beginPath();
+        for (var j = 0; j < D.length; j++) { var q = D[j], y = ((q[1] + t * 1.5 * q[2]) % 1) * (H + 80) - 40, x = ((q[0] + t * 0.12) % 1) * (W + 60) - 30; g.moveTo(x, y); g.lineTo(x - 6, y + 34 * q[2]); }
+        g.stroke(); g.restore();
+      });
+    },
+    /* ["snow", t0, t1, amount] */
+    snow: function (F, f) {
+      var D = [], i; for (i = 0; i < 110; i++) D.push([F.rand(), F.rand(), F.u(0.5, 1.2), F.u(0, TAU)]);
+      F.post.push(function (g, t) {
+        var a = seg(t, f[1], f[1] + 0.8) * (1 - seg(t, f[2] - 0.8, f[2])) * (f[3] || 1); if (a <= 0.01) return;
+        g.fillStyle = "rgba(255,255,255," + 0.85 * a + ")";
+        for (var j = 0; j < D.length; j++) { var q = D[j], y = ((q[1] + t * 0.16 * q[2]) % 1) * (H + 20) - 10, x = ((q[0] + 0.03 * sin(q[3] + t * 1.3)) % 1) * W; g.beginPath(); g.arc(x, y, 2.2 + 3 * q[2], 0, TAU); g.fill(); }
+      });
+    },
+    /* ["wind", keys of strength (+ right), y from, y to] : streaks of air */
+    wind: function (F, f) { current(F, f[1], f[2] == null ? 200 : f[2], f[3] == null ? F.BH - 200 : f[3], 40); },
+    /* ["dark", keys 0..1, rgb] : night or a cloud over the sun; the drawing dims a little too */
+    dark: function (F, f) { F.front.push(function (g, t) { F.darken(g, kf(t, f[1]) * 0.72, f[2] || [10, 16, 50]); }); },
+    /* ["glow", keys 0..1, radius, rgb, dx, dy] : a light that follows the drawing (drawn over the dark) */
+    glow: function (F, f) { F.post.push(function (g, t, cam) { var a = kf(t, f[1]); if (a > 0.01) { var p = F.pose(t); F.glow(g, cam, p.x + (f[4] || 0), p.y + (f[5] || 0), f[2] || 200, 0.5 * a, f[3] || GOLD); } }); },
+    /* ["light", keys, x, y, radius, rgb] : a light at a fixed spot (moon, lantern, sunbeam) */
+    light: function (F, f) { F.post.push(function (g, t, cam) { var a = kf(t, f[1]); if (a > 0.01) F.glow(g, cam, f[2], f[3], f[4] || 160, 0.6 * a, f[5] || [255, 250, 220]); }); },
+    /* ["spot", keys x, keys y, keys alpha, radius, rgb] : a moving patch of light or shade on the scene, behind the drawing */
+    spot: function (F, f) { F.behind.push(function (g, t, cam) { var a = num(f[3], t); if (a > 0.01) F.glow(g, cam, num(f[1], t), num(f[2], t), f[4] || 150, a, f[5] || [255, 244, 190]); }); },
+    /* ["flash", t] */
+    flash: function (F, f) { F.post.push(function (g, t) { var u = t - f[1]; if (u >= 0 && u < 0.35) { g.fillStyle = "rgba(255,255,255," + 0.9 * (1 - u / 0.35) + ")"; g.fillRect(0, 0, W, H); } }); },
+    /* ["fog", keys 0..1] */
+    fog: function (F, f) { F.post.push(function (g, t) { var a = kf(t, f[1]); if (a > 0.01) { g.fillStyle = "rgba(236,240,244," + 0.9 * a + ")"; g.fillRect(0, 0, W, H); } }); },
+    /* ["pop", t0, t, x, y, r] : a bubble rises to a spot and pops */
+    pop: function (F, f) { poppers(F, [{ t0: f[1], t: f[2], x: f[3], y: f[4], r: f[5] || 16 }]); },
+    /* ["dust", t, x, y, n, speed, rgb, up] : a puff of dust, snow, sand, spray; x null = at the drawing's feet */
+    dust: function (F, f) { var q = f[2] == null ? feet(F, f[1]) : [f[2], f[3]]; F.puff(f[1], q[0], q[1] + (f[2] == null ? (f[3] || 0) : 0), f[4] || 16, f[5] || 180, { up: f[7] == null ? 30 : f[7], life: [0.4, 1.0], r: [4, 13], spread: [190, 350], drag: 3.2, jitter: 26, rgb: f[6] || DUST }); },
+    /* ["trail", t0, t1, n, rgb, up] : bits kicked up behind the drawing as it moves */
+    trail: function (F, f) { for (var i = 0; i < (f[3] || 30); i++) { var tt = lerp(f[1], f[2], (i + F.rand()) / (f[3] || 30)), q = feet(F, tt); F.puff(tt, q[0], q[1] - 6, 1, 70, { up: f[5] == null ? 25 : f[5], life: [0.4, 0.95], r: [4, 11], spread: [200, 340], drag: 3, jitter: 18, rgb: f[4] || DUST }); } },
+    /* ["sparkle", t0, t1, n, rgb] : twinkles around the drawing */
+    sparkle: function (F, f) { for (var i = 0; i < (f[3] || 20); i++) { var tt = lerp(f[1], f[2], (i + F.rand()) / (f[3] || 20)), p = F.pose(tt); F.puff(tt, p.x + F.u(-0.6, 0.6) * F.pw, p.y + F.u(-0.6, 0.6) * F.ph, 1, 30, { up: 40, life: [0.5, 1.0], r: [2.5, 6], drag: 3, jitter: 4, rgb: f[4] || GOLD }); } },
+    /* ["fall", t0, t1, n, rgb, size] : leaves, petals, sugar or crumbs drifting down over the scene */
+    fall: function (F, f) {
+      var D = [], n = f[3] || 26, i; for (i = 0; i < n; i++) D.push([F.rand(), lerp(f[1], f[2], F.rand()), F.u(0.7, 1.3), F.u(0, TAU)]); var c = f[4] || LEAF, s = f[5] || 9;
+      F.post.push(function (g, t) {
+        g.fillStyle = "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+        for (var j = 0; j < D.length; j++) { var q = D[j], a = t - q[1]; if (a < 0 || a > 3.2) continue; var y = -20 + a * 430 * q[2], x = q[0] * W + 60 * sin(q[3] + a * 2.2); g.save(); g.translate(x, y); g.rotate(q[3] + a * 3); g.globalAlpha = 1 - seg(a, 2.6, 3.2); g.beginPath(); g.ellipse(0, 0, s * q[2], s * 0.55 * q[2], 0, 0, TAU); g.fill(); g.restore(); }
+      });
+    },
+    /* ["ring", t, x, y, r, squash] : a splash ring; x null = at the drawing */
+    ring: function (F, f) { F.post.push(function (g, t, cam) { var u = t - f[1]; if (u >= 0 && u < 0.55) { var q = f[2] == null ? feet(F, f[1]) : [f[2], f[3]]; F.ring(g, cam, q[0], q[1], 30 + (f[4] || 220) * eout(u / 0.55, 2), 5, 0.65 * (1 - u / 0.55), f[5] == null ? 0.22 : f[5]); } }); },
+    /* ["shadow", t, dur] : the shadow of something big passing over */
+    shadow: function (F, f) { F.post.push(function (g, t) { var u = seg(t, f[1], f[1] + (f[2] || 1.3)); if (u <= 0 || u >= 1) return; var c = -300 + 1320 * u, q = g.createLinearGradient(c - 420, 0, c + 420, 0), al = 0.5 * Math.sqrt(sin(Math.PI * u)); q.addColorStop(0, "rgba(0,10,30,0)"); q.addColorStop(0.5, "rgba(0,10,30," + al + ")"); q.addColorStop(1, "rgba(0,10,30,0)"); g.fillStyle = q; g.fillRect(0, 0, W, H); }); },
+    /* ["rainbow", t0, t1, x, y, r] */
+    rainbow: function (F, f) {
+      var C = ["#e8423c", "#f59a2e", "#f7e04a", "#57b85a", "#3f8fe0", "#7a55c9"];
+      F.behind.push(function (g, t, cam) { var a = seg(t, f[1], f[1] + 1) * (1 - seg(t, f[2] - 1, f[2])); if (a <= 0.01) return; g.save(); g.globalAlpha = 0.55 * a; g.lineWidth = 16 * cam[2]; for (var i = 0; i < C.length; i++) { g.strokeStyle = C[i]; g.beginPath(); g.arc(F.fx(cam, f[3]), F.fy(cam, f[4]), (f[5] - i * 16) * cam[2], Math.PI, TAU); g.stroke(); } g.restore(); });
+    },
+    /* ["pile", t0, t1] : snow builds up on top of the drawing, then drops off at t1 */
+    pile: function (F, f) {
+      F.front.push(function (g, t, cam) { var u = seg(t, f[1], f[2]); if (u <= 0 || t >= f[2]) return; var p = F.pose(t), k = (p.k || 1), w = F.pw * k * (0.25 + 0.2 * u), h = F.ph * k * 0.3 * u; g.save(); g.fillStyle = "#fbfdff"; g.shadowColor = "rgba(60,90,130,0.35)"; g.shadowBlur = 8; g.beginPath(); g.ellipse(F.fx(cam, p.x), F.fy(cam, p.y - F.ph * k / 2 + 6), w * cam[2], Math.max(2, h * cam[2]), 0, Math.PI, TAU); g.fill(); g.restore(); });
+      var p = F.pose(f[2]); F.puff(f[2], p.x, p.y - F.ph / 2, 26, 260, { up: -160, life: [0.5, 1.1], r: [5, 14], drag: 2.4, jitter: 50, rgb: SNOW });
+    },
+    /* ["puddle", x, t0, t1, width] : a puddle grows on the ground */
+    puddle: function (F, f, d) { F.behind.push(function (g, t, cam) { var u = seg(t, f[2], f[3]); if (u <= 0) return; g.save(); g.globalAlpha = 0.6; g.fillStyle = "#6f9fc4"; g.beginPath(); g.ellipse(F.fx(cam, f[1]), F.fy(cam, d.gy + 4), (f[4] || 170) * eout(u, 2) * cam[2], 16 * eout(u, 2) * cam[2], 0, 0, TAU); g.fill(); g.restore(); }); },
+    /* ["beam", keys 0..1] : a cone of light under the drawing */
+    beam: function (F, f, d) { F.behind.push(function (g, t, cam) { var a = kf(t, f[1]); if (a <= 0.01) return; var p = F.pose(t), x = F.fx(cam, p.x), y = F.fy(cam, p.y + F.ph * 0.3), yb = F.fy(cam, d.gy || p.y + 500), q = g.createLinearGradient(0, y, 0, yb); q.addColorStop(0, "rgba(190,255,200," + 0.7 * a + ")"); q.addColorStop(1, "rgba(190,255,200," + 0.1 * a + ")"); g.fillStyle = q; g.beginPath(); g.moveTo(x - 40 * cam[2], y); g.lineTo(x + 40 * cam[2], y); g.lineTo(x + 190 * cam[2], yb); g.lineTo(x - 190 * cam[2], yb); g.closePath(); g.fill(); }); },
+    /* ["steam", t0, t1, dx, dy, n] : steam or smoke rising from the drawing */
+    steam: function (F, f) { for (var i = 0; i < (f[5] || 24); i++) { var tt = lerp(f[1], f[2], (i + F.rand()) / (f[5] || 24)), p = F.pose(tt); F.puff(tt, p.x + (f[3] || 0), p.y + (f[4] == null ? -F.ph / 2 : f[4]), 1, 20, { up: 120, life: [0.8, 1.5], r: [7, 16], spread: [250, 290], drag: 3, jitter: 14, rgb: WHITE }); } },
+    /* ["bubbles", list] : quiet bubbles from the bed (water films) */
+    bubbles: function (F, f) { F.ambient(f[1]); },
+    /* ["vent", x, y, t0, t1, n] */
+    vent: function (F, f) { vent(F, f[1], f[2], f[3], f[4], f[5] || 30); }
+  };
+
+  /*STORIES*/
   /* ---------------------------------------------------------------- loading */
   var IMG = {}, AC = null, BUF = {};
   function loadImg(src) { if (!IMG[src]) IMG[src] = new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { delete IMG[src]; rej(new Error("picture " + src)); }; i.src = src; }); return IMG[src]; }

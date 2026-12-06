@@ -130,7 +130,7 @@ function prep(o){var id=o.id||('x'+Math.random());if(PREP[id])return PREP[id];
 var TIMG={};
 function thumbPic(o){return prep(o).then(function(p){if(!p)return null;if(!TIMG[p.u])TIMG[p.u]=urlImage(p.u);return TIMG[p.u].then(function(im){return im?{im:im,crop:{x:0,y:0,w:1,h:1},ar:p.ar}:null})})}
 function fullPic(o){return prep(o).then(function(p){if(!p)return null;return blobImage(o.blob).then(function(r){return r?{im:r.im,crop:p.crop,ar:p.ar,u:r.u}:null})})}
-var LOGO=null;function logoImg(){if(!LOGO)LOGO=urlImage('img/33811a1051920075.webp');return LOGO}
+var LOGO=null;function logoImg(){if(!LOGO)LOGO=urlImage('img/stepbydraw-logo-1206.webp');return LOGO}
 
 /* ================================================================ drawing the pages (sizes in mm, k = pixels per mm) */
 function rr(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}

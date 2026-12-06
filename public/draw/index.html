@@ -507,7 +507,7 @@ function __pend(p,sel){setTimeout(function(){var box=document.querySelector(sel)
     var d=document.createElement("div");d.className="madeok";d.innerHTML=msg;b.replaceWith(d)}},0)}
 </script>
 <script>
-var L={"nature":"img/e534a3cd04e7b260.webp","science":"img/8f4c1d184ae77661.webp","block":"img/da951256e72b5f92.webp","brick":"img/73f28ee27c7354d3.webp","draw":"img/33811a1051920075.webp","magnet":"img/341153071b6b4209.webp","craft":"img/b913bb985441ce24.webp","fold":"img/a5d49c30233a0958.webp"};
+var L={"nature":"img/e534a3cd04e7b260.webp","science":"img/8f4c1d184ae77661.webp","block":"img/da951256e72b5f92.webp","brick":"img/73f28ee27c7354d3.webp","draw":"img/stepbydraw-logo-1206.webp","magnet":"img/341153071b6b4209.webp","craft":"img/b913bb985441ce24.webp","fold":"img/a5d49c30233a0958.webp"};
 var NAME={nature:"Nature",science:"Science",block:"Block",brick:"Brick",draw:"Draw",magnet:"Magnet",craft:"Craft",fold:"Fold"};
 var ORDER=["draw","magnet","craft","science"];/* 24 Oct 2026: Nature taken off the home screen list *//* 23 Oct 2026: Brick and Block HIDDEN (not deleted). All their projects and code are kept. To bring them back, add "brick","block" back into this list. */
 var A={nature:["#5B8C2A",1],block:["#3FA535",0],brick:["#E5392B",1],draw:["#FBBF24",0],magnet:["#14B8A6",0],craft:["#EC4899",1],fold:["#2F7BF5",1],science:["#8B5CF6",1]};
@@ -4509,7 +4509,7 @@ var SV={
 var MODEIC={silly:"m_silly",cool:"m_cool",puppet:"m_pup",story:"m_story",movie:"m_movie"};
 var MODENAME={silly:"Silly",cool:"Cool",puppet:"Puppet show",story:"Story",movie:"Movie"};
 function logoSrc(){var i=document.querySelector("#showtile img");return i?i.getAttribute("src"):""}
-var LOGO=null;function logoImg(){if(LOGO)return LOGO;var s="img/33811a1051920075.webp";/* 10 Nov 2026: the video end card shows the Step by Draw logo */if(!s)return null;LOGO=new Image();LOGO.src=s;return LOGO}
+var LOGO=null;function logoImg(){if(LOGO)return LOGO;var s="img/stepbydraw-logo-1206.webp";/* 10 Nov 2026: the video end card shows the Step by Draw logo */if(!s)return null;LOGO=new Image();LOGO.src=s;return LOGO}
 
 /* ---------- storage ---------- */
 function store(name,os){var p=null,mem=[];function db(){if(p)return p;p=new Promise(function(res){try{var r=indexedDB.open(name,1);r.onupgradeneeded=function(){r.result.createObjectStore(os,{keyPath:"id"})};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}});return p}
@@ -7902,7 +7902,7 @@ function build(){
  var home=G('home'),pills=G('hpills');if(!home||!pills)return;
  var s=G('sstudio');
  if(!s){s=document.createElement('div');s.id='sstudio';
-  var h=document.createElement('div');h.id='sshead';h.innerHTML='<img src="img/33811a1051920075.webp" alt="Step by Draw">';s.appendChild(h);
+  var h=document.createElement('div');h.id='sshead';h.innerHTML='<img src="img/stepbydraw-logo-1206.webp" alt="Step by Draw">';s.appendChild(h);
   /* 10 Nov 2026: washing-line home. One line per starting set (ABC, abc, 123); each theme's picture is pegged on the line.
      A line swipes sideways once more themes are added, and the string grows with it. */
   s.classList.add('wl');
@@ -8006,13 +8006,13 @@ html body #sstudio.wl #hpills>button:not(#showtile) svg,html body #sstudio.wl #h
 <script>(function(){var A={dx_koala_k:1,dx_mouse_m:1,dx_notebook_n:1,dx_brother_b:1,dx_dad_d:1,dx_mum_m:1,dx_wellies_w:1,dx_tap_t:1,dx_xylophone_x:1,dx_scarf_s:1,dx_utensils_u:1,dx_violin_v:1,dx_rockinghorse_r:1,dx_oven_o:1,dx_jug_j:1,dx_fireplace_f:1,dx_lunchbox_l:1,dx_house_h:1,dx_gnome_g:1,dx_apron_a:1,dx_key_k:1,dx_plug_e:1,dx_sister_s:1,dx_grandad_g:1,dx_nan_n:1,dx_toiletroll_t:1,dx_wig_w:1,dx_readinglamp_r:1,dx_mittens_m:1,dx_lamp_l:1,dx_knitting_k:1,dx_highchair_h:1,dx_flower_f:1,dx_batball_b:1,dx_earphones_e:1,dx_drums_d:1};if(window.REALS&&REALS.draw){for(var i=REALS.draw.length-1;i>=0;i--)if(A[REALS.draw[i].key])REALS.draw.splice(i,1)}})();</script>
 
 <!-- 12 Nov 2026: the waiting list (no What you need, hearts, swipe between sets, My drawings game, print sheets, home pictures) -->
-<script src="draw/sb-extras.js?v=1205m"></script>
+<script src="draw/sb-extras.js?v=1206a"></script>
 <!-- 12 Nov 2026 (afternoon): pencil-coloured backgrounds, no play screen (a drawing opens straight into its steps), no Favourites -->
 <script src="draw/sb-simple.js?v=1112a"></script>
 <script src="draw/sb-steps.js?v=1127c"></script>
 <!-- 12 Nov 2026 (evening): Make it move films. D is for Digger's and T is for Tiger's Make it move button (on the finish screen and on its photo in My drawings) opens Silly, Wonky and Starring role films, plus the camera for your own drawing. Each film ends on the Step by Draw end page with replay and a share button behind the grown-ups question (13 Nov) -->
-<script src="draw/mim-films.js?v=1206a"></script><script src="draw/mim-kit.js?v=1206c"></script>
+<script src="draw/mim-films.js?v=1206a"></script><script src="draw/mim-kit.js?v=1206d"></script>
 <!-- 16 Nov 2026: Make a book on the Grown-ups page: a hardcover book of the child's own drawings (front cover with their name, a drawing on every page, back cover), made into a print-ready PDF for Peecho (21 x 21 cm hardcover) -->
-<script src="draw/sb-book.js?v=1120a"></script>
+<script src="draw/sb-book.js?v=1206a"></script>
 <!-- 5 Dec 2026: every screen has its own address (step-by.com/draw/kangaroo, /draw/animals-capital-letters); the app looks the same -->
 <script src="draw/sb-routes.js?v=1205a"></script>
