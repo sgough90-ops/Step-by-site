@@ -223,7 +223,7 @@
   function onStage() { return ST.cast.filter(function (c) { return c.on; }); }
   function setup(e) { return e.type === "join" || e.type === "leave" || e.type === "place"; }
   function lines() { return ST.ev.filter(function (e) { return e.type === "say" || e.type === "move" || e.type === "act"; }).length; }
-  function push(e) { ST.ev.push(e); ST.done = false; paintStrip(); paintButtons(); }
+  function push(e) { ST.ev.push(e); ST.done = false; ST.was = null; paintStrip(); paintButtons(); }
 
   /* ------------------------------------------------------------ drawing a frame (live stage and the film share this) */
   /* V: {W,H,k (px per stage unit), ox, oy} */
@@ -336,6 +336,7 @@
     "#stcur.go{box-shadow:0 0 0 5px #ffd43b,0 4px 0 rgba(8,17,48,.28),0 6px 14px rgba(8,17,48,.25);animation:stpulse 1.4s infinite}@keyframes stpulse{50%{transform:scale(1.07)}}" +
     "#stpl{left:max(14px,env(safe-area-inset-left));bottom:calc(122px + env(safe-area-inset-bottom));width:62px!important;height:62px!important;border:4px solid #fff!important;background-size:cover!important;background-position:center 70%!important}" +
     "#stun{right:max(14px,env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom))}" +
+    "#stbl{left:max(18px,calc(env(safe-area-inset-left) + 4px));bottom:calc(196px + env(safe-area-inset-bottom))}#sbst #stbl svg{width:30px;height:30px}" +
     "#ststrip{position:absolute;left:82px;right:12px;top:calc(max(14px,calc(env(safe-area-inset-top) + 8px)) + 70px);height:72px;display:flex;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:0 6px;scrollbar-width:none}#ststrip::-webkit-scrollbar{display:none}" +
     "#ststrip .sbc{position:relative;flex:none;width:52px;height:58px;border-radius:14px;border:0;padding:0;background:#fff center 42%/72% no-repeat;box-shadow:0 3px 0 rgba(8,17,48,.25),0 4px 10px rgba(8,17,48,.22)}#ststrip .sbc.pl{background-size:cover}#ststrip .sbc.cur{box-shadow:0 0 0 4px #2a8fd8,0 4px 10px rgba(8,17,48,.22)}" +
     "#ststrip .sbc b{position:absolute;left:-5px;top:-5px;min-width:20px;height:20px;border-radius:10px;background:#081130;color:#fff;font:700 12px/20px -apple-system,system-ui,sans-serif;text-align:center}" +
@@ -395,6 +396,7 @@
     next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12.5 5.5L19 12l-6.5 6.5"/></svg>',
     tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.8 4.8L19 7.5"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    blank: '<svg viewBox="0 0 24 24" fill="#fff" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14.5 3v4.5H19" fill="#cfeaff"/></svg>',
     note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2.2V15.5"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.7" fill="currentColor"/></svg>',
     micoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 3.5l16 17" stroke="#e5484d" stroke-width="3"/></svg>'
   };
@@ -404,7 +406,7 @@
     w.innerHTML = '<canvas class="stc" id="stcv"></canvas><div id="ststrip"></div>' +
       '<button class="rb" id="stx" aria-label="Close">' + ICON.x + '</button><button class="rb" id="stcur" aria-label="Play the show">' + ICON.cur + '</button>' +
       '<button class="rb" id="stpl" aria-label="Places"></button><button class="rb" id="stun" aria-label="Undo">' + ICON.undo + '</button>' +
-      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><div id="sttray"></div><div id="stcsbg"></div>' +
+      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><button class="rb" id="stbl" aria-label="Start blank">' + ICON.blank + '</button><div id="sttray"></div><div id="stcsbg"></div>' +
       '<div id="stcs"><div class="r1"><div id="stcsf"></div><button class="rb" id="stcsp" aria-label="Play it">' + ICON.play + '</button><button class="rb shx" id="stcsx" aria-label="Close">' + ICON.x + '</button></div><div id="stcsv"></div></div>' +
       '<div id="stms"><div class="r1"><span style="font-size:34px;font-family:Apple Color Emoji,Noto Color Emoji,sans-serif">\ud83c\udfb5</span><button class="rb shx" id="stmsx" aria-label="Close">' + ICON.x + '</button></div><div id="stmsg"></div></div>' +
       '<div id="stsheet"><button class="rb" id="stsback" aria-label="Back">' + ICON.back + '</button><div id="stgrid"></div></div>' +
@@ -419,7 +421,7 @@
     G("stnew").onclick = function () { endFilm(); reset(); };
     G("sthb").onclick = openHelp; G("sthx").onclick = closeHelp; G("sthnext").onclick = function () { if (HELP) helpGo(HELP.n + 1); }; G("sthcv").onclick = function () { if (HELP) helpGo(HELP.n + 1); };
     [].forEach.call(G("sthdots").children, function (d, i) { d.onclick = function () { helpGo(i); }; });
-    G("stcsbg").onclick = closeSheets; G("stcsx").onclick = closeSheets; G("stmsx").onclick = closeSheets; G("stmu").onclick = openMusic;
+    G("stcsbg").onclick = closeSheets; G("stcsx").onclick = closeSheets; G("stmsx").onclick = closeSheets; G("stmu").onclick = openMusic; G("stbl").onclick = blank;
     G("stcsp").onclick = function () { var e = ST && ST.ev[CARD]; if (e) playEv(e); };
     VO.forEach(function (k) { var b = document.createElement("button"); b.setAttribute("data-v", k); b.setAttribute("aria-label", "Voice " + k); b.style.backgroundImage = 'url("' + BADGE[k] + '")'; b.onclick = function () { setVoice(k); }; G("stcsv").appendChild(b); });
     TUNES.forEach(function (q) { var b = document.createElement("button"); b.setAttribute("data-t", q[0]); b.setAttribute("aria-label", q[0] ? "Music " + q[0] : "No music"); b.textContent = q[1]; b.onclick = function () { pickTune(q[0]); }; G("stmsg").appendChild(b); });
@@ -477,8 +479,18 @@
     });
   }
   function reset() {   /* a new show: an empty stage, the same drawings in the tray */
-    if (!ST) return; stopHold(true); ST.ev = []; ST.snaps = []; ST.fx = null; ST.done = false; TALK = null; ST.place = "stage";
+    if (!ST) return; stopHold(true); ST.ev = []; ST.snaps = []; ST.fx = null; ST.done = false; ST.was = null; TALK = null; ST.place = "stage";
     ST.cast.forEach(function (c) { c.on = false; c.s = base(c); }); ST.s0 = snapshot(); paintStrip(); paintButtons(); paintTray(); tune();
+  }
+  function isBlank() { return !ST.ev.length && !onStage().length && ST.place === "stage" && !ST.mus; }
+  function blank() {   /* the blank-page button: an empty stage, nothing in the storyboard and no music. Undo brings it all back, until something new is added. */
+    if (!ST || FILM || ST.hold || isBlank()) return; closeSheets();
+    var keep = { ev: ST.ev, snaps: ST.snaps, s0: ST.s0, now: snapshot(), mus: ST.mus, done: ST.done };
+    ST.cast.forEach(function (c) { c.act = null; }); ST.mus = MUSPICK = ""; reset(); ST.was = keep; paintButtons(); fire("zip", 0.5, 0.7);
+  }
+  function unblank() {
+    var w = ST.was; ST.was = null; ST.ev = w.ev; ST.snaps = w.snaps; ST.s0 = w.s0; restore(w.now); ST.done = w.done; ST.mus = MUSPICK = w.mus; ST.fx = null; TALK = null;
+    paintStrip(); paintButtons(); paintTray(); tune(); fire("pop", 0.5);
   }
   function close() {
     closeHelp(); stopHold(true); clearTimeout(WARM); micOff(); sess("auto"); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; }
@@ -494,7 +506,7 @@
     var b = G("stmu"); if (b) b.classList.toggle("on", !!k);
   }
   function openMusic() { if (!ST || FILM) return; closeSheets(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === (ST.mus || "")); }); G("stms").classList.add("on"); G("stcsbg").classList.add("on"); }
-  function pickTune(k) { ST.mus = MUSPICK = k; tune(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === k); }); fire("pop", 0.35); }
+  function pickTune(k) { ST.mus = MUSPICK = k; tune(); paintButtons(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === k); }); fire("pop", 0.35); }
   function musicTo(v) { if (MUSG && AC) { MUSG.gain.cancelScheduledValues(AC.currentTime); MUSG.gain.setTargetAtTime(v, AC.currentTime, 0.08); } }
 
   /* ------------------------------------------------------------ tray, strip, buttons */
@@ -553,7 +565,7 @@
     paintStrip(); say(e);
   }
   function closeSheets() { var had = CARD >= 0; CARD = -1; ["stcs", "stms", "stcsbg"].forEach(function (id) { var x = G(id); if (x) x.classList.remove("on"); }); if (had) paintStrip(); }
-  function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length); var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
+  function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length && !ST.was); G("stbl").classList.toggle("dim", isBlank()); var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
 
   /* ------------------------------------------------------------ tricks: a tap makes a drawing do one, with its sound; each tap is the next trick */
   var ACTS = [
@@ -664,7 +676,7 @@
   function openPlaces() { if (!ST || FILM) return; closeSheets(); [].forEach.call(G("stgrid").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-k") === ST.place); }); G("stsheet").classList.add("on"); G("stsheet").scrollTop = 0; PL.forEach(function (p) { img(BASE + "thumb/" + p[0] + ".jpg?v=" + VER).catch(function () {}); }); }
   function pickPlace(k) { G("stsheet").classList.remove("on"); if (k === ST.place) return; ST.snaps.push(snapshot()); ST.place = k; ST.fx = null; push({ type: "place", k: k }); paintTray(); tune(); fire("zip", 0.4); photo(k).catch(function () {}); }
   function undo() {
-    if (!ST || !ST.ev.length || FILM) return; closeSheets(); var e = ST.ev.pop(), S = ST.snaps.pop(); if (S) restore(S);
+    if (!ST || FILM) return; if (!ST.ev.length) { if (ST.was) { closeSheets(); unblank(); } return; } closeSheets(); var e = ST.ev.pop(), S = ST.snaps.pop(); if (S) restore(S);
     ST.fx = null; TALK = null; ST.cast.forEach(function (c) { c.act = null; }); paintStrip(); paintButtons(); paintTray(); tune(); fire("zip", 0.35, 0.8);
   }
   function gotPhoto() {
@@ -896,7 +908,7 @@
     else { g.lineCap = "round"; g.beginPath(); g.arc(r * 0.08, r * 0.14, r * 0.42, 0.14 * Math.PI, 0.86 * Math.PI); g.stroke(); }
     g.restore();
   }
-  var HPATH = { note: ["M9 18V5.5l11-2.2V15.5", "M3.8 18a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0", "M14.8 15.5a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0"], x: ["M6 6l12 12M18 6L6 18"], undo: ["M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"], help: ["M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.7-1.8 1.4-1.8 2.9", "M12 19.2v.1"], replay: ["M5 12a7 7 0 1 1 2.2 5.1", "M4 7v5.4h5.4"], share: ["M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"], plus: ["M12 5v14M5 12h14"], tick: ["M5 12l5 5 9-10"], cam: ["M3 8h4l2-3h6l2 3h4v11H3z", "M8.4 13a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0"] };
+  var HPATH = { note: ["M9 18V5.5l11-2.2V15.5", "M3.8 18a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0", "M14.8 15.5a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0"], x: ["M6 6l12 12M18 6L6 18"], undo: ["M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"], help: ["M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.7-1.8 1.4-1.8 2.9", "M12 19.2v.1"], replay: ["M5 12a7 7 0 1 1 2.2 5.1", "M4 7v5.4h5.4"], share: ["M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"], plus: ["M12 5v14M5 12h14"], tick: ["M5 12l5 5 9-10"], blank: ["M6 3h8.5L19 7.5V21H6z", "M14.5 3v4.5H19"], cam: ["M3 8h4l2-3h6l2 3h4v11H3z", "M8.4 13a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0"] };
   function glyph(g, kind, size, col, lw) { var q = size / 24; g.save(); g.scale(q, q); g.translate(-12, -12); g.strokeStyle = col || NAVY; g.lineWidth = lw || 3; g.lineCap = "round"; g.lineJoin = "round"; HPATH[kind].forEach(function (d) { g.stroke(p2(d)); }); g.restore(); }
   function hCards(g, list) {   /* the storyboard row */
     var x0 = 100, y0 = 98, w = 64, h = 72;
@@ -957,7 +969,7 @@
     o = o || {};
     hBtn(g, 56, 58, 27, "x"); hBtn(g, 56, 124, 27, "help");
     hBtn(g, 540, 62, 35, "cur", { pulse: o.cur ? el : 0, press: o.curPress, dim: !o.lines && !o.cur });
-    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines }); hBtn(g, 544, 546, 27, "note");
+    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines }); hBtn(g, 544, 546, 27, "note"); hBtn(g, 60, 536, 27, "blank");
     hCards(g, o.cards || []);
     if (o.star !== false) star(g, 453, 192, 17 + 2 * Math.sin(el * 4));
   }
