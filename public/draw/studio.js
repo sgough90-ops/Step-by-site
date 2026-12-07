@@ -6,7 +6,7 @@
    to resize: smaller is squeakier, bigger deeper). Hold without talking and it just moves there. Tap a drawing and it does a
    trick with a sound (jump, spin, wiggle, flip, rocket, ta-da: each tap the next one). Drawings sway gently by themselves.
    36 real places (the Make it move photos plus six new ones), each with its own tune and one surprise to tap (the twinkling star).
-   Buttons: places, undo, the curtain, and a yellow ? that opens a picture guide (five moving pictures, no words; it opens by
+   Buttons: places, undo, the curtain, and a yellow ? that opens a picture guide (six moving pictures, no words; it opens by
    itself the first time). The curtain plays the show back as a film (the camera goes to whoever is talking, the music dips under
    voices), ending on the Step by Draw end page with watch again, share and new show. Choosing the cast and the place before the
    first line is not part of the film. Sharing goes through the grown-ups gate (mim-films.js).
@@ -106,6 +106,19 @@
   function base(c) { return Math.min(S0, 0.27 / c.ar); }   /* the height a drawing comes on at: S0, less for a wide one, so it is never wider than about half a phone screen */
   function voiceFor(c) { return clamp(1.62 * Math.pow(base(c) / c.s, 0.55), 0.68, 2.1); }   /* pinched smaller is squeakier, bigger is deeper */
 
+  var BADGE = {}; (function () { var S = {"me": "<circle cx='24' cy='25' r='19' fill='#f8cfa6' stroke='#081130' stroke-width='2.5'/><path d='M7 21q1-15 17-15t17 15q-8-7-17-7T7 21z' fill='#6b3f1f' stroke='#081130' stroke-width='2.5' stroke-linejoin='round'/><circle cx='18' cy='25' r='2.4' fill='#081130'/><circle cx='30' cy='25' r='2.4' fill='#081130'/><path d='M17 32q7 6 14 0' fill='none' stroke='#081130' stroke-width='2.5' stroke-linecap='round'/>", "funny": "<circle cx='24' cy='24' r='20' fill='#ffd43b' stroke='#081130' stroke-width='2.5'/><path d='M13 20q3.5-3.5 7 0' fill='none' stroke='#081130' stroke-width='2.5' stroke-linecap='round'/><circle cx='31' cy='19' r='2.6' fill='#081130'/><path d='M12 27q12 15 24 0z' fill='#081130'/><path d='M19.5 33.5q4.5 5 9 0q-4.5-2.5-9 0z' fill='#f0308a'/>", "squeak": "<circle cx='11' cy='13' r='9' fill='#f7b6c9' stroke='#081130' stroke-width='2.5'/><circle cx='37' cy='13' r='9' fill='#f7b6c9' stroke='#081130' stroke-width='2.5'/><ellipse cx='24' cy='28' rx='16' ry='15' fill='#c9ced8' stroke='#081130' stroke-width='2.5'/><circle cx='18' cy='25' r='2.4' fill='#081130'/><circle cx='30' cy='25' r='2.4' fill='#081130'/><circle cx='24' cy='32' r='3' fill='#f0308a'/><path d='M3 30l10 1.5M3 37l10-2.5M45 30l-10 1.5M45 37l-10-2.5' stroke='#081130' stroke-width='2' stroke-linecap='round'/>", "giant": "<circle cx='11' cy='12' r='7' fill='#a0622d' stroke='#081130' stroke-width='2.5'/><circle cx='37' cy='12' r='7' fill='#a0622d' stroke='#081130' stroke-width='2.5'/><circle cx='24' cy='26' r='19' fill='#a0622d' stroke='#081130' stroke-width='2.5'/><ellipse cx='24' cy='33' rx='9' ry='7' fill='#e8c39a'/><path d='M14 18l7 3M34 18l-7 3' stroke='#081130' stroke-width='3' stroke-linecap='round'/><circle cx='18' cy='24.5' r='2.4' fill='#081130'/><circle cx='30' cy='24.5' r='2.4' fill='#081130'/><ellipse cx='24' cy='30' rx='3.5' ry='2.5' fill='#081130'/><path d='M19 36q5 3 10 0' fill='none' stroke='#081130' stroke-width='2.2' stroke-linecap='round'/>", "robot": "<path d='M24 4v6' stroke='#081130' stroke-width='2.5'/><circle cx='24' cy='4.5' r='3' fill='#e5484d' stroke='#081130' stroke-width='2'/><rect x='7' y='10' width='34' height='32' rx='6' fill='#b9c3d1' stroke='#081130' stroke-width='2.5'/><rect x='13' y='18' width='8' height='8' rx='1.5' fill='#3fa9f5' stroke='#081130' stroke-width='2'/><rect x='27' y='18' width='8' height='8' rx='1.5' fill='#3fa9f5' stroke='#081130' stroke-width='2'/><rect x='14' y='31' width='20' height='6' rx='1.5' fill='#fff' stroke='#081130' stroke-width='2'/><path d='M19 31v6M24 31v6M29 31v6' stroke='#081130' stroke-width='1.6'/>", "monster": "<path d='M13 15L8 3l10 8M35 15l5-12-10 8' fill='#f5e6c8' stroke='#081130' stroke-width='2.2' stroke-linejoin='round'/><path d='M5 30q0-20 19-20t19 20q0 14-19 14T5 30z' fill='#57c25a' stroke='#081130' stroke-width='2.5'/><circle cx='24' cy='23' r='7' fill='#fff' stroke='#081130' stroke-width='2.2'/><circle cx='25' cy='24' r='3.2' fill='#081130'/><path d='M13 33q11 9 22 0z' fill='#081130'/><path d='M17 33.6l2 3.2 2-3M27 33.6l2 3.2 2-3' fill='#fff'/>", "move": "<circle cx='24' cy='24' r='22' fill='#2a8fd8'/><path d='M10 24h28M31 16l8 8-8 8M17 16l-8 8 8 8' fill='none' stroke='#fff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/>", "act": "<circle cx='24' cy='24' r='22' fill='#f5b301'/><path d='M24 9l4.4 9.6 10.4 1.1-7.8 7 2.3 10.3L24 31.6l-9.3 5.4 2.3-10.3-7.8-7 10.4-1.1z' fill='#fff'/>", "join": "<circle cx='24' cy='24' r='22' fill='#2fb344'/><path d='M24 13v22M13 24h22' stroke='#fff' stroke-width='5' stroke-linecap='round'/>", "leave": "<circle cx='24' cy='24' r='22' fill='#8a93a6'/><path d='M13 24h22' stroke='#fff' stroke-width='5' stroke-linecap='round'/>", "sur": "<rect width='48' height='48' fill='#fff8dc'/><path d='M24 4l5 15 15 5-15 5-5 15-5-15-15-5 15-5z' fill='#f5b301' stroke='#c98a00' stroke-width='1.5' stroke-linejoin='round'/>"}; Object.keys(S).forEach(function (k) { BADGE[k] = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'>" + S[k] + "</svg>"); }); })();
+  var VO = ["me", "funny", "squeak", "giant", "robot", "monster"];   /* my own voice, funny, mouse, bear (deep), robot, monster */
+  function norm(z) { var pk = 0, j, n = z.length; for (j = 0; j < n; j++) if (Math.abs(z[j]) > pk) pk = Math.abs(z[j]); if (pk > 0.001) { var k = Math.min(6, 0.9 / pk); for (j = 0; j < n; j++) z[j] *= k; } for (j = 0; j < Math.min(400, n); j++) { z[j] *= j / 400; z[n - 1 - j] *= j / 400; } return z; }
+  function voiceFx(x, sr, vo, pf) {
+    var z, i;
+    if (vo === "me") return norm(new Float32Array(x));
+    if (vo === "squeak") return pitchShift(x, 2.0);
+    if (vo === "giant") return pitchShift(x, 0.66);
+    if (vo === "robot") { z = pitchShift(x, 1.0); var d = Math.round(sr * 0.011), y = new Float32Array(z.length); for (i = 0; i < z.length; i++) { var r = z[i] * (0.2 + 0.8 * Math.sin(TAU * 52 * i / sr)); y[i] = r + (i >= d ? 0.55 * y[i - d] : 0); } return norm(y); }
+    if (vo === "monster") { z = pitchShift(x, 0.6); var t = Math.tanh(2.4); for (i = 0; i < z.length; i++) z[i] = Math.tanh(2.4 * z[i]) / t; return norm(z); }
+    return pitchShift(x, pf || 1.62);
+  }
+  function applyVoice(ev) { var z = voiceFx(ev.raw, ev.sr, ev.vo, ev.pf), b = AC.createBuffer(1, z.length, ev.sr); b.getChannelData(0).set(z); ev.buf = b; ev.env = envelope(z, ev.sr); ev.dur = Math.max(ev.t, ev.at + b.duration); }
   /* ------------------------------------------------------------ the microphone: on only while a drawing is held */
   var MIC = null, MICP = null, MICWANT = false, MICERR = false, MICFAIL = false, MICASK = 0;   /* MICASK: 0 not asked yet, 1 asking, 2 off, 3 allowed */
   function sess(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }   /* iPhone: say when we record and when we only play, so play-back is not left quiet */
@@ -323,7 +336,18 @@
     "#stcur.go{box-shadow:0 0 0 5px #ffd43b,0 4px 0 rgba(8,17,48,.28),0 6px 14px rgba(8,17,48,.25);animation:stpulse 1.4s infinite}@keyframes stpulse{50%{transform:scale(1.07)}}" +
     "#stpl{left:max(14px,env(safe-area-inset-left));bottom:calc(122px + env(safe-area-inset-bottom));width:62px!important;height:62px!important;border:4px solid #fff!important;background-size:cover!important;background-position:center 70%!important}" +
     "#stun{right:max(14px,env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom))}" +
-    "#ststrip{position:absolute;left:82px;right:92px;top:max(26px,calc(env(safe-area-inset-top) + 20px));height:34px;display:flex;gap:3px;align-items:center;justify-content:flex-start;overflow:hidden;pointer-events:none}" +
+    "#ststrip{position:absolute;left:82px;right:12px;top:calc(max(14px,calc(env(safe-area-inset-top) + 8px)) + 70px);height:72px;display:flex;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:0 6px;scrollbar-width:none}#ststrip::-webkit-scrollbar{display:none}" +
+    "#ststrip .sbc{position:relative;flex:none;width:52px;height:58px;border-radius:14px;border:0;padding:0;background:#fff center 42%/72% no-repeat;box-shadow:0 3px 0 rgba(8,17,48,.25),0 4px 10px rgba(8,17,48,.22)}#ststrip .sbc.pl{background-size:cover}#ststrip .sbc.cur{box-shadow:0 0 0 4px #2a8fd8,0 4px 10px rgba(8,17,48,.22)}" +
+    "#ststrip .sbc b{position:absolute;left:-5px;top:-5px;min-width:20px;height:20px;border-radius:10px;background:#081130;color:#fff;font:700 12px/20px -apple-system,system-ui,sans-serif;text-align:center}" +
+    "#ststrip .sbc i{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:50%;background:#fff center/88% no-repeat;box-shadow:0 1px 3px rgba(8,17,48,.45)}#ststrip .sbc.nw{animation:stin .45s}@keyframes stin{0%{transform:scale(.3)}70%{transform:scale(1.12)}100%{transform:scale(1)}}" +
+    "#ststrip .sbe{flex:none;width:52px;height:58px;border-radius:14px;border:3px dashed rgba(255,255,255,.9);box-sizing:border-box;background:rgba(8,17,48,.14)}" +
+    "#stcsbg{position:absolute;inset:0;z-index:4;display:none}#stcsbg.on{display:block}" +
+    "#stcs,#stms{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;background:#fff;border-radius:26px;box-shadow:0 6px 0 rgba(8,17,48,.22),0 10px 24px rgba(8,17,48,.3);padding:14px;display:none;box-sizing:border-box}#stcs.on,#stms.on{display:block;animation:stup .22s ease-out}@keyframes stup{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}" +
+    "#sbst .r1{display:flex;align-items:center;gap:14px;margin-bottom:12px}#stcsf{width:64px;height:64px;border-radius:16px;background:#e9f4ff center/80% no-repeat;flex:none}" +
+    "#sbst #stcsp{position:static;width:64px;height:64px;background:#2fb344;color:#fff;flex:none}#sbst #stcsp svg{width:32px;height:32px}#sbst .shx{position:static;margin-left:auto;width:46px;height:46px;flex:none}" +
+    "#stcsv{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#stcsv button{aspect-ratio:1;border-radius:50%;border:0;background:#f1f4f9 center/80% no-repeat;padding:0}#stcsv button.sel{box-shadow:0 0 0 4px #2fb344;background-color:#dff6e3}" +
+    "#stmsg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}#stmsg button{aspect-ratio:1;border-radius:16px;border:0;background:#f1f4f9;font-size:30px;line-height:1;padding:0;font-family:'Apple Color Emoji','Noto Color Emoji',sans-serif}#stmsg button.sel{box-shadow:0 0 0 4px #2fb344;background:#dff6e3}" +
+    "#stmu{right:max(14px,env(safe-area-inset-right));bottom:calc(192px + env(safe-area-inset-bottom))}#sbst #stmu.on{background:#2fb344;color:#fff}" +
     "#ststrip i{width:27px;height:27px;border-radius:50%;flex:none;border:2.5px dashed rgba(255,255,255,.9);background:rgba(8,17,48,.18) center/82% no-repeat}" +
     "#ststrip i.f{border:2.5px solid #fff;background-color:#fff;box-shadow:0 2px 5px rgba(8,17,48,.35)}#ststrip i.m{border-style:dashed;border-color:#fff;background-color:#fff}" +
     "#ststrip i.p{border:2.5px solid #fff;background-size:cover;box-shadow:0 2px 5px rgba(8,17,48,.35)}#ststrip i.j{border:2.5px solid #2fb344;background-color:#fff}#ststrip i.l{border:2.5px solid #fff;background-color:#fff;opacity:.45}" +
@@ -370,6 +394,8 @@
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12.5 5.5L19 12l-6.5 6.5"/></svg>',
     tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.8 4.8L19 7.5"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2.2V15.5"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.7" fill="currentColor"/></svg>',
     micoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 3.5l16 17" stroke="#e5484d" stroke-width="3"/></svg>'
   };
   function build() {
@@ -378,11 +404,13 @@
     w.innerHTML = '<canvas class="stc" id="stcv"></canvas><div id="ststrip"></div>' +
       '<button class="rb" id="stx" aria-label="Close">' + ICON.x + '</button><button class="rb" id="stcur" aria-label="Play the show">' + ICON.cur + '</button>' +
       '<button class="rb" id="stpl" aria-label="Places"></button><button class="rb" id="stun" aria-label="Undo">' + ICON.undo + '</button>' +
-      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><div id="sttray"></div>' +
+      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><div id="sttray"></div><div id="stcsbg"></div>' +
+      '<div id="stcs"><div class="r1"><div id="stcsf"></div><button class="rb" id="stcsp" aria-label="Play it">' + ICON.play + '</button><button class="rb shx" id="stcsx" aria-label="Close">' + ICON.x + '</button></div><div id="stcsv"></div></div>' +
+      '<div id="stms"><div class="r1"><span style="font-size:34px;font-family:Apple Color Emoji,Noto Color Emoji,sans-serif">\ud83c\udfb5</span><button class="rb shx" id="stmsx" aria-label="Close">' + ICON.x + '</button></div><div id="stmsg"></div></div>' +
       '<div id="stsheet"><button class="rb" id="stsback" aria-label="Back">' + ICON.back + '</button><div id="stgrid"></div></div>' +
       '<div id="stcard"><div>' + ICON.mic + '<b>Grown-ups</b><p id="stcardp">The Studio records voices for the show. They stay on this device and are never uploaded.</p><div class="row"><button class="no" id="stno">Not now</button><button class="yes" id="styes">Allow</button></div></div></div>' +
       '<div id="stfilm"><canvas id="stfcv" width="' + FW + '" height="' + FH + '"></canvas><button class="rb" id="stfx" aria-label="Back to the stage">' + ICON.x + '</button><div id="stend"><button class="rb" id="stagain" aria-label="Watch again">' + ICON.replay + '</button><button class="rb stbig" id="stshare" aria-label="Share my show">' + ICON.share + '</button><button class="rb" id="stnew" aria-label="New show">' + ICON.plus + '</button></div></div>' +
-      '<div id="sthelp"><button class="rb" id="sthx" aria-label="Close">' + ICON.x + '</button><canvas id="sthcv" width="900" height="1200" aria-label="How it works, in pictures"></canvas><div id="sthdots"><i></i><i></i><i></i><i></i><i></i></div><button class="rb" id="sthnext" aria-label="Next">' + ICON.next + '</button></div>' +
+      '<div id="sthelp"><button class="rb" id="sthx" aria-label="Close">' + ICON.x + '</button><canvas id="sthcv" width="900" height="1200" aria-label="How it works, in pictures"></canvas><div id="sthdots"><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="rb" id="sthnext" aria-label="Next">' + ICON.next + '</button></div>' +
       '<input type="file" id="stfile" accept="image/*" capture="environment" style="display:none">';
     document.body.appendChild(w);
     G("stx").onclick = close; G("stun").onclick = undo; G("stcur").onclick = premiere; G("stpl").onclick = openPlaces; G("stsback").onclick = function () { G("stsheet").classList.remove("on"); };
@@ -391,6 +419,10 @@
     G("stnew").onclick = function () { endFilm(); reset(); };
     G("sthb").onclick = openHelp; G("sthx").onclick = closeHelp; G("sthnext").onclick = function () { if (HELP) helpGo(HELP.n + 1); }; G("sthcv").onclick = function () { if (HELP) helpGo(HELP.n + 1); };
     [].forEach.call(G("sthdots").children, function (d, i) { d.onclick = function () { helpGo(i); }; });
+    G("stcsbg").onclick = closeSheets; G("stcsx").onclick = closeSheets; G("stmsx").onclick = closeSheets; G("stmu").onclick = openMusic;
+    G("stcsp").onclick = function () { var e = ST && ST.ev[CARD]; if (e) playEv(e); };
+    VO.forEach(function (k) { var b = document.createElement("button"); b.setAttribute("data-v", k); b.setAttribute("aria-label", "Voice " + k); b.style.backgroundImage = 'url("' + BADGE[k] + '")'; b.onclick = function () { setVoice(k); }; G("stcsv").appendChild(b); });
+    TUNES.forEach(function (q) { var b = document.createElement("button"); b.setAttribute("data-t", q[0]); b.setAttribute("aria-label", q[0] ? "Music " + q[0] : "No music"); b.textContent = q[1]; b.onclick = function () { pickTune(q[0]); }; G("stmsg").appendChild(b); });
     G("stmic").onclick = function () { if (ST && !FILM) { stopHold(true); askMic(); } };
     var grid = G("stgrid"); PL.forEach(function (p) { var b = document.createElement("button"); b.setAttribute("data-k", p[0]); b.setAttribute("aria-label", p[0]); b.style.backgroundImage = "url(" + BASE + "thumb/" + p[0] + ".jpg?v=" + VER + ")"; b.onclick = function () { pickPlace(p[0]); }; grid.appendChild(b); });
     var cv = G("stcv"); cv.addEventListener("pointerdown", down); cv.addEventListener("pointermove", move); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
@@ -409,7 +441,7 @@
     opt = opt || {}; build(); actx(); size(); if (!MIC && !MICP) sess("playback");
     var w = G("sbst"); w.classList.remove("off");
     if (ST && (ST.done || !lines())) ST = null;   /* a finished show, or one not begun: start again with the newest drawings */
-    var fresh = !ST; if (fresh) ST = { cast: [], place: "stage", ev: [], snaps: [], fx: null, hold: null, s0: null, k: opt.key || null };
+    var fresh = !ST; if (fresh) ST = { mus: MUSPICK, cast: [], place: "stage", ev: [], snaps: [], fx: null, hold: null, s0: null, k: opt.key || null };
     ST.open = true;
     var want = opt.key || null, K = window.__mimKit, def = want && K && K.films && K.films[want], mine = ST;
     if (fresh && def && PK[def.bg]) ST.place = def.bg;
@@ -452,13 +484,17 @@
     closeHelp(); stopHold(true); clearTimeout(WARM); micOff(); sess("auto"); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; }
     var w = G("sbst"); if (w) w.classList.add("off"); if (ST) ST.open = false; if (RAF) cancelAnimationFrame(RAF); RAF = 0;
   }
-  var TUNE = null, TUNEK = "", MUSG = null, MUSV = 0.3;
-  function tune() {
-    var a = actx(); if (!a || !ST) return; var k = PK[ST.place].tune;
+  var TUNE = null, TUNEK = "", MUSG = null, MUSV = 0.22, MUSPICK = "";
+  var TUNES = [["", "\ud83d\udd07"], ["showtime", "\u2b50"], ["party", "\ud83c\udf88"], ["bouncy1", "\ud83d\udc38"], ["bouncy2", "\ud83c\udfc0"], ["bouncy3", "\ud83c\udfaa"], ["sunshine", "\u2600\ufe0f"], ["floaty", "\u2601\ufe0f"], ["sneaky", "\ud83d\udc40"], ["lullaby", "\ud83c\udf19"], ["fairytale", "\ud83d\udc51"], ["race", "\ud83c\udfc1"], ["sea", "\ud83c\udf0a"], ["snowy", "\u2744\ufe0f"], ["rainy", "\u2614"]];
+  function tune() {   /* background music: none unless the child picks one with the music button */
+    var a = actx(); if (!a || !ST) return; var k = ST.mus || "";
     if (!MUSG) { MUSG = a.createGain(); MUSG.gain.value = MUSV; MUSG.connect(OUT()); }
-    if (TUNE && TUNEK === k) return; if (TUNE) TUNE.then(function (t) { t.stop(); });
-    TUNEK = k; TUNE = loopTune(k, MUSG);
+    if (TUNE && TUNEK === k) return; if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; }
+    TUNEK = k; if (k) TUNE = loopTune(k, MUSG);
+    var b = G("stmu"); if (b) b.classList.toggle("on", !!k);
   }
+  function openMusic() { if (!ST || FILM) return; closeSheets(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === (ST.mus || "")); }); G("stms").classList.add("on"); G("stcsbg").classList.add("on"); }
+  function pickTune(k) { ST.mus = MUSPICK = k; tune(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === k); }); fire("pop", 0.35); }
   function musicTo(v) { if (MUSG && AC) { MUSG.gain.cancelScheduledValues(AC.currentTime); MUSG.gain.setTargetAtTime(v, AC.currentTime, 0.08); } }
 
   /* ------------------------------------------------------------ tray, strip, buttons */
@@ -481,22 +517,42 @@
     t.scrollLeft = sl;
     G("stpl").style.backgroundImage = "url(" + BASE + "thumb/" + ST.place + ".jpg?v=" + VER + ")";
   }
-  function paintStrip() {
+  var CARD = -1;   /* the storyboard card whose sheet is open */
+  function paintStrip() {   /* the storyboard: one card for each thing in the show, in order */
     var s = G("ststrip"); if (!s || !ST) return; var f = 0; while (f < ST.ev.length && setup(ST.ev[f])) f++;
-    var evs = ST.ev.slice(f), h = "", cap = Math.max(3, Math.floor((s.clientWidth || 210) / 30)), empty = Math.max(0, Math.min(MAXLINES - lines(), cap - evs.length));
-    evs.slice(Math.max(0, evs.length - (cap - empty))).forEach(function (e) {
-      var c = ST.cast[e.who];
-      if (e.type === "say") h += '<i class="f" style="background-image:url(' + c.face + ')"></i>';
-      else if (e.type === "move") h += '<i class="m" style="background-image:url(' + c.face + ')"></i>';
-      else if (e.type === "join") h += '<i class="j" style="background-image:url(' + c.face + ')"></i>';
-      else if (e.type === "leave") h += '<i class="l" style="background-image:url(' + c.face + ')"></i>';
-      else if (e.type === "place") h += '<i class="p" style="background-image:url(' + BASE + "thumb/" + e.k + ".jpg?v=" + VER + ')"></i>';
-      else if (e.type === "act") h += '<i class="a" style="background-image:url(' + c.face + ')"></i>';
-      else if (e.type === "sur") h += '<i class="s"></i>';
+    var n0 = s.querySelectorAll(".sbc").length, evs = ST.ev.slice(f); s.innerHTML = "";
+    evs.forEach(function (e, j) {
+      var b = document.createElement("button"), c = ST.cast[e.who], bg = e.type === "place" ? BASE + "thumb/" + e.k + ".jpg?v=" + VER : e.type === "sur" ? BADGE.sur : c && c.face;
+      b.className = "sbc" + (e.type === "place" ? " pl" : "") + (CARD === f + j ? " cur" : "") + (j >= n0 && j === evs.length - 1 ? " nw" : ""); if (bg) b.style.backgroundImage = 'url("' + bg + '")';
+      b.setAttribute("aria-label", "Part " + (j + 1));
+      var nb = document.createElement("b"); nb.textContent = j + 1; b.appendChild(nb);
+      var bk = e.type === "say" ? (e.vo || "funny") : { move: "move", act: "act", join: "join", leave: "leave" }[e.type];
+      if (bk) { var ic = document.createElement("i"); ic.style.backgroundImage = 'url("' + BADGE[bk] + '")'; b.appendChild(ic); }
+      b.onclick = function () { cardTap(f + j); }; s.appendChild(b);
     });
-    for (var i = 0; i < empty; i++) h += "<i></i>";
-    s.innerHTML = h;
+    if (lines() < MAXLINES) { var em = document.createElement("span"); em.className = "sbe"; s.appendChild(em); }
+    s.scrollLeft = s.scrollWidth;
   }
+  function playEv(e) {   /* a storyboard card played again on the stage */
+    if (e.type === "say") say(e);
+    else if (e.type === "act") { var c = ST.cast[e.who]; c.act = { k: e.k, t0: performance.now() }; actSounds(e, function (n, at, gain, rate) { setTimeout(function () { fire(n, gain, rate); }, at * 1000); }); }
+    else if (e.type === "sur") { ST.fx = { k: PK[e.k].fx, t0: performance.now() }; fire(PK[e.k].snd, 0.7); }
+    else { var d = ST.cast[e.who]; if (d) d.pop = performance.now(); fire("pop", 0.45); }
+  }
+  function cardTap(i) {
+    var e = ST && ST.ev[i]; if (!e || FILM || ST.hold) return; playEv(e);
+    if (e.type !== "say") { closeSheets(); return; }
+    CARD = i; G("stms").classList.remove("on"); G("stcsf").style.backgroundImage = 'url("' + ST.cast[e.who].face + '")';
+    [].forEach.call(G("stcsv").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-v") === (e.vo || "funny")); });
+    G("stcs").classList.add("on"); G("stcsbg").classList.add("on"); paintStrip();
+  }
+  function setVoice(k) {   /* the same words again in another voice; that drawing keeps the voice for its next lines */
+    var e = ST && ST.ev[CARD]; if (!e || e.type !== "say" || !e.raw) return;
+    e.vo = k; ST.cast[e.who].vo = k; applyVoice(e);
+    [].forEach.call(G("stcsv").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-v") === k); });
+    paintStrip(); say(e);
+  }
+  function closeSheets() { var had = CARD >= 0; CARD = -1; ["stcs", "stms", "stcsbg"].forEach(function (id) { var x = G(id); if (x) x.classList.remove("on"); }); if (had) paintStrip(); }
   function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length); var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
 
   /* ------------------------------------------------------------ tricks: a tap makes a drawing do one, with its sound; each tap is the next trick */
@@ -538,7 +594,7 @@
     for (var j = on.length - 1; j >= 0; j--) { var c = ST.cast[on[j]], hw = c.s * c.ar / 2 + 0.02; if (p.x > c.x - hw && p.x < c.x + hw && p.y > c.y - c.s - 0.02 && p.y < c.y + 0.03) return on[j]; }
     return -1;
   }
-  function starPos() { var vx = visX(); return { x: Math.min(vx[1], FA) - 0.09, y: 0.24 }; }
+  function starPos() { var vx = visX(); return { x: Math.min(vx[1], FA) - 0.09, y: 0.28 }; }
   var PTR = {};
   function down(e) {
     if (!ST || FILM) return; actx(); warm(); var p = toStage(e); PTR[e.pointerId] = p;
@@ -580,8 +636,7 @@
     if (full) return;
     if (voice) {
       var n = 0; R.ch.forEach(function (x) { n += x.length; }); var x = new Float32Array(n), o = 0; R.ch.forEach(function (q) { x.set(q, o); o += q.length; });
-      var pch = voiceFor(c), z = pitchShift(x, pch), b = AC.createBuffer(1, z.length, R.sr); b.getChannelData(0).set(z);
-      var ev = { type: "say", who: H.who, path: H.path, buf: b, env: envelope(z, R.sr), at: R.at, dur: Math.max(t, R.at + b.duration) };
+      var ev = { type: "say", who: H.who, path: H.path, raw: x, sr: R.sr, vo: c.vo || "funny", pf: voiceFor(c), at: R.at, t: t }; applyVoice(ev);
       ST.snaps.push(H.snap); push(ev); say(ev);
     } else if (H.moved) { ST.snaps.push(H.snap); push({ type: "move", who: H.who, path: H.path, dur: t }); }
     else { restore(H.snap); act(H.who, H.snap); }   /* a tap: a trick */
@@ -606,10 +661,10 @@
     ST.snaps.push(snapshot()); c.on = false; if (TALK && TALK.who === i) TALK = null; if (!lines()) arrange(); push({ type: "leave", who: i }); paintTray(); fire("zip", 0.5);
   }
   function surprise() { var P = PK[ST.place]; ST.snaps.push(snapshot()); ST.fx = { k: P.fx, t0: performance.now() }; push({ type: "sur", k: ST.place }); fire(P.snd, P.snd === "applause" ? 0.75 : 0.7); }
-  function openPlaces() { if (!ST || FILM) return; [].forEach.call(G("stgrid").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-k") === ST.place); }); G("stsheet").classList.add("on"); G("stsheet").scrollTop = 0; PL.forEach(function (p) { img(BASE + "thumb/" + p[0] + ".jpg?v=" + VER).catch(function () {}); }); }
+  function openPlaces() { if (!ST || FILM) return; closeSheets(); [].forEach.call(G("stgrid").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-k") === ST.place); }); G("stsheet").classList.add("on"); G("stsheet").scrollTop = 0; PL.forEach(function (p) { img(BASE + "thumb/" + p[0] + ".jpg?v=" + VER).catch(function () {}); }); }
   function pickPlace(k) { G("stsheet").classList.remove("on"); if (k === ST.place) return; ST.snaps.push(snapshot()); ST.place = k; ST.fx = null; push({ type: "place", k: k }); paintTray(); tune(); fire("zip", 0.4); photo(k).catch(function () {}); }
   function undo() {
-    if (!ST || !ST.ev.length || FILM) return; var e = ST.ev.pop(), S = ST.snaps.pop(); if (S) restore(S);
+    if (!ST || !ST.ev.length || FILM) return; closeSheets(); var e = ST.ev.pop(), S = ST.snaps.pop(); if (S) restore(S);
     ST.fx = null; TALK = null; ST.cast.forEach(function (c) { c.act = null; }); paintStrip(); paintButtons(); paintTray(); tune(); fire("zip", 0.35, 0.8);
   }
   function gotPhoto() {
@@ -674,13 +729,13 @@
   /* ------------------------------------------------------------ the curtain: the show played back as a film */
   var FILM = null;   /* {segs, total, file, raf, nodes} */
   function premiere() {
-    if (!ST || !lines() || FILM) return; stopHold(true); clearTimeout(WARM); micOff(); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; TUNEK = ""; }
+    if (!ST || !lines() || FILM) return; closeSheets(); stopHold(true); clearTimeout(WARM); micOff(); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; TUNEK = ""; }
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     FILM = { nodes: [] }; G("stfilm").classList.add("on"); G("stfilm").classList.remove("done");
     var g = G("stfcv").getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, FW, FH);
     /* everything the film needs, then it starts */
     var places = {}; places[ST.s0 ? ST.s0.place : ST.place] = 1; places[ST.place] = 1; ST.ev.forEach(function (e) { if (e.type === "place") places[e.k] = 1; if (e.type === "sur") places[e.k] = 1; });
-    var sn = { drumroll: 1, curtain: 1, applause: 1, scribble: 1, pop: 1, zip: 1 }; Object.keys(places).forEach(function (k) { sn["loop_" + PK[k].tune] = 1; sn[PK[k].snd] = 1; });
+    var sn = { drumroll: 1, curtain: 1, applause: 1, scribble: 1, pop: 1, zip: 1 }; Object.keys(places).forEach(function (k) { sn[PK[k].snd] = 1; }); if (ST.mus) sn["loop_" + ST.mus] = 1;
     ST.ev.forEach(function (e) { if (e.type === "act") ACTS[e.k].snds.forEach(function (q) { sn[q[0]] = 1; }); });
     Promise.all([img(BASE + "bg/curtain.jpg?v=" + VER), img(BASE + "end.jpg?v=" + VER)].concat(Object.keys(places).map(photo)).concat(Object.keys(sn).map(snd))).then(function (r) {
       if (!FILM) return; FILM.curtain = r[0]; FILM.end = r[1]; FILM.photos = {}; Object.keys(places).forEach(function (k, i) { FILM.photos[k] = r[2 + i]; });
@@ -723,10 +778,10 @@
     function one(name, at, gain, rate) { snd(name).then(function (buf) { if (!buf || !FILM) return; var s = a.createBufferSource(), gg = a.createGain(); s.buffer = buf; if (rate) s.playbackRate.value = rate; gg.gain.value = gain; s.connect(gg); gg.connect(bus); try { s.start(when + at); } catch (e) {} F.nodes.push(s); }); }
     one("drumroll", 0.2, 0.7); one("curtain", 1.55, 0.7);
     /* music: each place's tune from where the show goes there */
-    var mk = [{ t: 0.9, k: F.place0 }]; F.segs.forEach(function (s) { if (s.e.type === "place") mk.push({ t: s.t0 + 0.4, k: s.e.k }); });
+    var mk = ST.mus ? [{ t: 0.9, k: ST.mus }] : [];   /* the music the child picked, or none */
     mk.forEach(function (m, i) {
       var g2 = a.createGain(), end = i + 1 < mk.length ? mk[i + 1].t : F.total + 0.5; g2.gain.setValueAtTime(0, when); g2.gain.setValueAtTime(0, when + m.t); g2.gain.linearRampToValueAtTime(1, when + m.t + 0.6); g2.gain.setValueAtTime(1, when + end); g2.gain.linearRampToValueAtTime(0, when + end + 0.6); g2.connect(mus);
-      loopTune(PK[m.k].tune, g2, when + m.t, when + end + 0.7).then(function (h) { if (FILM) F.nodes.push(h); else h.stop(); });
+      loopTune(m.k, g2, when + m.t, when + end + 0.7).then(function (h) { if (FILM) F.nodes.push(h); else h.stop(); });
     });
     F.segs.forEach(function (s) {
       var e = s.e;
@@ -804,10 +859,10 @@
   function quietFilm() { var F = FILM; if (!F) return; (F.nodes || []).forEach(function (n) { try { n.stop(); } catch (e) {} }); F.nodes = []; if (F.raf) cancelAnimationFrame(F.raf); F.raf = 0; if (F.rec) { var r = F.rec; F.rec = null; r.keep = false; try { r.mr.stop(); } catch (e) {} } }
   function endFilm() { quietFilm(); FILM = null; G("stfilm").classList.remove("on", "done"); if (ST && ST.open) tune(); }
 
-  /* ------------------------------------------------------------ the picture guide (the ? button): five moving pictures, no words
+  /* ------------------------------------------------------------ the picture guide (the ? button): six moving pictures, no words
      Each picture is a small copy of the stage with a hand showing one thing: 1 choose drawings (or photograph a new one),
-     2 hold a drawing and talk, 3 tap a drawing for a trick, 4 the star and the places, 5 the curtain. It opens by itself the first time. */
-  var HELP = null, HW = 600, HH = 800, HLEN = [7.2, 6.3, 4.6, 6.8, 7.8], SYNC = {}, P2D = {}, DOO = null;
+     2 hold a drawing and talk, 3 tap a storyboard card to hear it and choose a voice, 4 tap a drawing for a trick, 5 the star and the places, 6 the curtain. It opens by itself the first time. */
+  var HELP = null, HW = 600, HH = 800, HLEN = [7.2, 6.3, 5.6, 4.6, 6.8, 7.8], SYNC = {}, P2D = {}, DOO = null;
   function pic(src) { if (!(src in SYNC)) { SYNC[src] = null; img(src).then(function (i) { SYNC[src] = i; }).catch(function () {}); } return SYNC[src]; }
   function bgp(k) { return pic(BASE + "bg/" + k + ".jpg?v=" + VER); }
   function thp(k) { return pic(BASE + "thumb/" + k + ".jpg?v=" + VER); }
@@ -841,8 +896,23 @@
     else { g.lineCap = "round"; g.beginPath(); g.arc(r * 0.08, r * 0.14, r * 0.42, 0.14 * Math.PI, 0.86 * Math.PI); g.stroke(); }
     g.restore();
   }
-  var HPATH = { x: ["M6 6l12 12M18 6L6 18"], undo: ["M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"], help: ["M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.7-1.8 1.4-1.8 2.9", "M12 19.2v.1"], replay: ["M5 12a7 7 0 1 1 2.2 5.1", "M4 7v5.4h5.4"], share: ["M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"], plus: ["M12 5v14M5 12h14"], tick: ["M5 12l5 5 9-10"], cam: ["M3 8h4l2-3h6l2 3h4v11H3z", "M8.4 13a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0"] };
+  var HPATH = { note: ["M9 18V5.5l11-2.2V15.5", "M3.8 18a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0", "M14.8 15.5a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0"], x: ["M6 6l12 12M18 6L6 18"], undo: ["M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"], help: ["M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.7-1.8 1.4-1.8 2.9", "M12 19.2v.1"], replay: ["M5 12a7 7 0 1 1 2.2 5.1", "M4 7v5.4h5.4"], share: ["M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"], plus: ["M12 5v14M5 12h14"], tick: ["M5 12l5 5 9-10"], cam: ["M3 8h4l2-3h6l2 3h4v11H3z", "M8.4 13a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0"] };
   function glyph(g, kind, size, col, lw) { var q = size / 24; g.save(); g.scale(q, q); g.translate(-12, -12); g.strokeStyle = col || NAVY; g.lineWidth = lw || 3; g.lineCap = "round"; g.lineJoin = "round"; HPATH[kind].forEach(function (d) { g.stroke(p2(d)); }); g.restore(); }
+  function hCards(g, list) {   /* the storyboard row */
+    var x0 = 100, y0 = 98, w = 64, h = 72;
+    list.forEach(function (q, i) {
+      if (!q) return; var x = x0 + i * 78; g.save(); var z = q.z == null ? 1 : q.z; g.translate(x + w / 2, y0 + h / 2); g.scale(z, z); g.translate(-w / 2, -h / 2);
+      g.shadowColor = "rgba(8,17,48,.3)"; g.shadowBlur = 6; g.shadowOffsetY = 3; g.fillStyle = "#fff"; rrp(g, 0, 0, w, h, 15); g.fill(); g.shadowColor = "transparent";
+      if (q.k) { var th = thp(q.k); if (th) { g.save(); rrp(g, 0, 0, w, h, 11); g.clip(); g.drawImage(th, 0, 0, w, w * th.height / th.width); g.restore(); } }
+      else if (q.sur) { var si = pic(BADGE.sur); if (si) { g.save(); rrp(g, 0, 0, w, h, 11); g.clip(); g.drawImage(si, -3, 0, h, h); g.restore(); } }
+      else if (q.c && q.c.cv) { var cv = q.c.cv, f = 48 / Math.max(cv.width, cv.height); g.drawImage(cv, w / 2 - cv.width * f / 2, h * 0.44 - cv.height * f / 2, cv.width * f, cv.height * f); }
+      if (q.press) { g.strokeStyle = "#2a8fd8"; g.lineWidth = 4; rrp(g, -1, -1, w + 2, h + 2, 12); g.stroke(); }
+      var im = q.b && pic(BADGE[q.b]); if (q.b) { g.fillStyle = "#fff"; g.beginPath(); g.arc(w - 2, h - 2, 17, 0, TAU); g.fill(); if (im) g.drawImage(im, w - 16, h - 16, 28, 28); }
+      g.fillStyle = NAVY; g.beginPath(); g.arc(2, 2, 13, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.font = "700 15px -apple-system,system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), 2, 3);
+      g.restore();
+    });
+    var ex = x0 + list.length * 78; if (ex < 470) { g.save(); g.setLineDash([5, 4]); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.5; rrp(g, ex, y0, w, h, 15); g.stroke(); g.restore(); }
+  }
   function hBtn(g, x, y, r, kind, o) {   /* one of the stage's round buttons */
     o = o || {}; var a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
     g.save(); g.translate(x, y); var z = (o.press ? 0.9 : 1) * (o.z == null ? 1 : o.z) * (o.pulse ? 1 + 0.06 * Math.sin(o.pulse * 4.5) : 1); g.scale(z, z); g.globalAlpha = a * (o.dim ? 0.45 : 1);
@@ -887,9 +957,9 @@
     o = o || {};
     hBtn(g, 56, 58, 27, "x"); hBtn(g, 56, 124, 27, "help");
     hBtn(g, 540, 62, 35, "cur", { pulse: o.cur ? el : 0, press: o.curPress, dim: !o.lines && !o.cur });
-    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines });
+    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines }); hBtn(g, 544, 546, 27, "note");
+    hCards(g, o.cards || []);
     if (o.star !== false) star(g, 453, 192, 17 + 2 * Math.sin(el * 4));
-    (o.strip || []).forEach(function (c, i) { if (!c) return; g.save(); g.translate(112 + i * 40, 62); g.fillStyle = "#fff"; g.shadowColor = "rgba(8,17,48,.35)"; g.shadowBlur = 5; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.shadowColor = "transparent"; var f = 26 / Math.max(c.cv.width, c.cv.height); g.drawImage(c.cv, -c.cv.width * f / 2, -c.cv.height * f / 2, c.cv.width * f, c.cv.height * f); g.restore(); });
   }
   var HSC = [
     function (g, V, t, el, A, B) {   /* 1: tap a drawing to put it on the stage; the camera adds your own */
@@ -918,7 +988,7 @@
       var s = fit(A, 0.27), x = 0.28 + 0.14 * eio(seg(t, 2.2, 3.2)), y = 0.77, held = t > 0.8 && t < 3.8, talk = t > 4.2 && t < 5.7, o = idle(el, 0);
       if (held) { o.sq *= 1.04; o.rot = 3 * Math.sin(el * 9); } if (talk) talkTo(o, t, el);
       hc(g, V, A, x, y, s, o);
-      chrome(g, el, { place: "stage", lines: t > 3.8 });
+      chrome(g, el, { place: "stage", lines: t > 3.8, cards: t > 3.8 ? [{ c: A, b: "funny", z: 0.6 + 0.4 * eio(seg(t, 3.8, 4.1)) }] : [] });
       hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B }]);
       var cx = V.ox + x * V.k, cy = V.oy + (y - s / 2) * V.k, R = Math.max(s, s * (A ? A.ar : 1)) * V.k * 0.56;
       if (held) {
@@ -932,27 +1002,55 @@
       var hx0 = V.ox + 0.28 * V.k + 8, hx1 = V.ox + 0.42 * V.k + 8, hy = cy + 14, h = keyAt([[0, 520, 620], [0.7, hx0, hy], [2.2, hx0, hy], [3.2, hx1, hy], [3.8, hx1, hy], [4.4, 520, 640], [HLEN[1], 520, 640]], t);
       hand(g, h[1], h[2], 1.35, held, seg(t, 0, 0.2) * (1 - seg(t, 4.0, 4.4)));
     },
-    function (g, V, t, el, A, B) {   /* 3: tap a drawing and it does a trick, with a sound; every tap is a new one */
+    function (g, V, t, el, A, B) {   /* 3: tap a picture in the storyboard to hear it again and choose a voice */
+      drawPhoto(g, V, bgp("stage"));
+      var s = fit(A, 0.26), x = 0.3, y = 0.77, o = idle(el, 0), robo = t > 2.3, t1 = t > 0.75 && t < 1.9, t2 = t > 2.45 && t < 4.3;
+      if (t1 || t2) talkTo(o, t, el);
+      hc(g, V, A, x, y, s, o);
+      chrome(g, el, { place: "stage", lines: 1, cards: [{ c: A, b: robo ? "robot" : "funny", press: t > 0.6 && t < 4.6 }] });
+      hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B }]);
+      var cx = V.ox + x * V.k, cy = V.oy + (y - s * 0.62) * V.k;
+      if (t1) waves(g, cx + s * V.k * 0.5, cy, -0.25, t, "#f0308a", 26);
+      if (t2) { waves(g, cx + s * V.k * 0.5, cy, -0.25, t, "#3fa9f5", 26); var ri = pic(BADGE.robot); if (ri) { var bz = 1 + 0.08 * Math.sin(t * 12); g.drawImage(ri, cx + s * V.k * 0.42, cy - 96 * bz, 60 * bz, 60 * bz); } }
+      tapRing(g, 132, 134, (t - 0.6) / 0.5, "#2a8fd8");
+      var sh = eio(seg(t, 0.9, 1.15)) * (1 - eio(seg(t, 4.5, 4.75))), rx = 40 + 520 / 6 * 4.5, vy = 728;
+      if (sh > 0.01) {
+        g.save(); g.globalAlpha = sh; g.translate(0, (1 - sh) * 40);
+        g.shadowColor = "rgba(8,17,48,.35)"; g.shadowBlur = 18; g.shadowOffsetY = 6; g.fillStyle = "#fff"; rrp(g, 26, 596, 548, 184, 26); g.fill(); g.shadowColor = "transparent";
+        g.fillStyle = "#e9f4ff"; rrp(g, 44, 612, 66, 66, 16); g.fill(); if (A && A.cv) { var f = 54 / Math.max(A.cv.width, A.cv.height); g.drawImage(A.cv, 77 - A.cv.width * f / 2, 645 - A.cv.height * f / 2, A.cv.width * f, A.cv.height * f); }
+        g.fillStyle = "#2fb344"; g.beginPath(); g.arc(160, 645, 33, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(150, 630); g.lineTo(150, 660); g.lineTo(174, 645); g.closePath(); g.fill();
+        VO.forEach(function (k, i) {
+          var vx = 40 + 520 / 6 * (i + 0.5), sel = robo ? k === "robot" : k === "funny";
+          g.fillStyle = sel ? "#dff6e3" : "#f1f4f9"; g.beginPath(); g.arc(vx, vy, 36, 0, TAU); g.fill(); if (sel) { g.strokeStyle = "#2fb344"; g.lineWidth = 5; g.stroke(); }
+          var im = pic(BADGE[k]); if (im) g.drawImage(im, vx - 29, vy - 29, 58, 58);
+        });
+        g.restore();
+        tapRing(g, rx, vy, (t - 2.3) / 0.5, "#2fb344");
+      }
+      var h = keyAt([[0, 520, 620], [0.5, 132, 140], [0.75, 132, 140], [1.3, 300, 520], [1.9, 300, 520], [2.2, rx, vy + 4], [2.45, rx, vy + 4], [3.0, 520, 560], [HLEN[2], 520, 560]], t);
+      hand(g, h[1], h[2], 1.35, (t > 0.6 && t < 0.75) || (t > 2.3 && t < 2.45), seg(t, 0, 0.2) * (1 - seg(t, 2.9, 3.3)));
+    },
+    function (g, V, t, el, A, B) {   /* 4: tap a drawing and it does a trick, with a sound; every tap is a new one */
       drawPhoto(g, V, bgp("stage"));
       var sa = fit(A, 0.22), sb = fit(B, 0.22), oA = idle(el, 0), oB = idle(el, 1), a1 = t - 0.9, b1 = t - 2.9;
       if (a1 > 0 && a1 < ACTS[0].d) addFx(oA, actFx(0, a1)); if (b1 > 0 && b1 < ACTS[1].d) addFx(oB, actFx(1, b1));
       hc(g, V, A, 0.17, 0.77, sa, oA); hc(g, V, B, 0.41, 0.77, sb, oB);
-      chrome(g, el, { place: "stage", lines: t > 0.9 });
+      chrome(g, el, { place: "stage", lines: 1, cards: [{ c: A, b: "funny" }, t > 0.9 ? { c: A, b: "act", z: 0.6 + 0.4 * eio(seg(t, 0.9, 1.2)) } : null, t > 2.9 ? { c: B, b: "act", z: 0.6 + 0.4 * eio(seg(t, 2.9, 3.2)) } : null].filter(Boolean) });
       hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B, on: 1 }]);
       var ax = V.ox + 0.17 * V.k, bx = V.ox + 0.41 * V.k, cy = V.oy + (0.77 - sa / 2) * V.k;
       tapRing(g, ax, cy, (t - 0.8) / 0.5); tapRing(g, bx, cy, (t - 2.8) / 0.5);
       if (a1 > 0 && a1 < 0.9) waves(g, ax - sa * V.k * 0.45, cy - sa * V.k * 0.35 + (oA.dy || 0) * V.k, Math.PI + 0.3, t, "#f0308a", 24);
       if (b1 > 0 && b1 < 1.1) waves(g, bx + sb * V.k * 0.45, cy - sb * V.k * 0.35 + (oB.dy || 0) * V.k, -0.3, t, "#f0308a", 24);
-      var h = keyAt([[0, 520, 620], [0.7, ax + 6, cy + 10], [1.0, ax + 6, cy + 10], [1.5, (ax + bx) / 2, cy + 96], [2.3, (ax + bx) / 2, cy + 96], [2.7, bx + 6, cy + 10], [3.0, bx + 6, cy + 10], [3.5, 520, 640], [HLEN[2], 520, 640]], t);
+      var h = keyAt([[0, 520, 620], [0.7, ax + 6, cy + 10], [1.0, ax + 6, cy + 10], [1.5, (ax + bx) / 2, cy + 96], [2.3, (ax + bx) / 2, cy + 96], [2.7, bx + 6, cy + 10], [3.0, bx + 6, cy + 10], [3.5, 520, 640], [HLEN[3], 520, 640]], t);
       hand(g, h[1], h[2], 1.35, (t > 0.8 && t < 0.95) || (t > 2.8 && t < 2.95), seg(t, 0, 0.2) * (1 - seg(t, 3.2, 3.6)));
     },
-    function (g, V, t, el, A, B) {   /* 4: the star is a surprise; the round picture changes the place */
+    function (g, V, t, el, A, B) {   /* 5: the star is a surprise; the round picture changes the place */
       var mix = eio(seg(t, 5.45, 5.95)), fel = t - 0.9, fxOn = fel > 0 && fel < 3, oA = idle(el, 0), oB = idle(el, 1), keys = ["party", "snow", "space", "jungle", "beach", "castle"];
       drawPhoto(g, V, bgp("party")); if (mix > 0) drawPhoto(g, V, bgp("beach"), mix);
       if (fxOn) { [oA, oB].forEach(function (o, i) { var f = fxCast("confetti", fel, i); o.dy = f.dy || 0; o.sq *= f.sq || 1; }); }
       hc(g, V, A, 0.17, 0.77, fit(A, 0.22), oA); hc(g, V, B, 0.41, 0.77, fit(B, 0.22), oB);
       if (fxOn) fxDraw(g, HW, HH, "confetti", fel);
-      chrome(g, el, { place: mix > 0.5 ? "beach" : "party", star: !fxOn, plPress: t > 4.0 && t < 4.18, lines: 1 });
+      chrome(g, el, { place: mix > 0.5 ? "beach" : "party", star: !fxOn, plPress: t > 4.0 && t < 4.18, lines: 1, cards: [{ c: A, b: "funny" }, { c: B, b: "act" }, t > 0.9 ? { sur: 1 } : null, t > 5.45 ? { k: "beach" } : null].filter(Boolean) });
       hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B, on: 1 }]);
       tapRing(g, 453, 192, (t - 0.8) / 0.5, "#f5b301"); tapRing(g, 62, 606, (t - 4.0) / 0.5);
       var sh = eio(seg(t, 4.2, 4.45)) * (1 - eio(seg(t, 5.35, 5.55)));
@@ -967,14 +1065,14 @@
         g.restore();
         tapRing(g, 300, 471, (t - 5.1) / 0.5);
       }
-      var h = keyAt([[0, 520, 600], [0.7, 453, 196], [1.4, 453, 196], [2.2, 500, 380], [3.2, 500, 380], [3.9, 62, 610], [4.4, 62, 610], [5.0, 300, 475], [5.4, 300, 475], [6.0, 520, 640], [HLEN[3], 520, 640]], t);
+      var h = keyAt([[0, 520, 600], [0.7, 453, 196], [1.4, 453, 196], [2.2, 500, 380], [3.2, 500, 380], [3.9, 62, 610], [4.4, 62, 610], [5.0, 300, 475], [5.4, 300, 475], [6.0, 520, 640], [HLEN[4], 520, 640]], t);
       hand(g, h[1], h[2], 1.35, (t > 0.8 && t < 0.98) || (t > 4.0 && t < 4.18) || (t > 5.1 && t < 5.28), seg(t, 0, 0.2) * (1 - seg(t, 1.6, 2.0) + seg(t, 3.2, 3.5)) * (1 - seg(t, 5.6, 6.0)));
     },
-    function (g, V, t, el, A, B) {   /* 5: the curtain plays the show back as a film, to watch again or share */
+    function (g, V, t, el, A, B) {   /* 6: the curtain plays the show back as a film, to watch again or share */
       var sa = fit(A, 0.22), sb = fit(B, 0.22), oA = idle(el, 0), oB = idle(el, 1);
       if (t < 1.25) {
         drawPhoto(g, V, bgp("stage")); hc(g, V, A, 0.17, 0.77, sa, oA); hc(g, V, B, 0.41, 0.77, sb, oB);
-        chrome(g, el, { place: "stage", cur: 1, curPress: t > 0.8 && t < 0.98, lines: 1, strip: [A, B, A] });
+        chrome(g, el, { place: "stage", cur: 1, curPress: t > 0.8 && t < 0.98, lines: 1, cards: [{ c: A, b: "funny" }, { c: B, b: "act" }, { c: A, b: "robot" }] });
         hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B, on: 1 }]);
         tapRing(g, 540, 62, (t - 0.8) / 0.45);
         var h = keyAt([[0, 520, 600], [0.7, 540, 68], [1.25, 540, 68]], t); hand(g, h[1], h[2], 1.35, t > 0.8 && t < 0.98, seg(t, 0, 0.2));
@@ -982,7 +1080,7 @@
         return;
       }
       var ta = t > 3.0 && t < 4.0, tb = t > 4.15 && t < 5.15, bow = Math.sin(Math.PI * seg(t, 5.3, 5.95));
-      var zk = keyAt([[1.25, 1, 0.17], [2.9, 1, 0.17], [3.25, 1.2, 0.17], [3.95, 1.2, 0.17], [4.3, 1.2, 0.41], [5.1, 1.2, 0.41], [5.4, 1, 0.41], [HLEN[4], 1, 0.41]], t), fx = V.ox + zk[2] * V.k, fy = V.oy + 0.66 * V.k;
+      var zk = keyAt([[1.25, 1, 0.17], [2.9, 1, 0.17], [3.25, 1.2, 0.17], [3.95, 1.2, 0.17], [4.3, 1.2, 0.41], [5.1, 1.2, 0.41], [5.4, 1, 0.41], [HLEN[5], 1, 0.41]], t), fx = V.ox + zk[2] * V.k, fy = V.oy + 0.66 * V.k;
       g.save(); g.translate(fx, fy); g.scale(zk[1], zk[1]); g.translate(-fx, -fy);
       drawPhoto(g, V, bgp("stage"));
       if (ta) talkTo(oA, t, el); if (tb) talkTo(oB, t, el); oA.rot = (oA.rot || 0) + 12 * bow; oB.rot = (oB.rot || 0) - 12 * bow;
@@ -1005,9 +1103,9 @@
   function helpCast() { var c = order().map(function (i) { return ST.cast[i]; }); return [c[0] || null, c[1] || null]; }
   function helpDots() { var d = G("sthdots").children; for (var i = 0; i < d.length; i++) d[i].classList.toggle("on", i === HELP.n); G("sthnext").innerHTML = HELP.n === HLEN.length - 1 ? ICON.tick : ICON.next; G("sthnext").setAttribute("aria-label", HELP.n === HLEN.length - 1 ? "Done" : "Next"); }
   function openHelp() {
-    if (!ST || FILM || HELP) return; stopHold(true); clearTimeout(WARM); micOff();
+    if (!ST || FILM || HELP) return; closeSheets(); stopHold(true); clearTimeout(WARM); micOff();
     HELP = { n: 0, t0: performance.now(), raf: 0, c: helpCast() };
-    ["stage", "party", "beach", "curtain"].forEach(bgp); ["party", "snow", "space", "jungle", "beach", "castle", "stage"].forEach(thp);
+    ["stage", "party", "beach", "curtain"].forEach(bgp); Object.keys(BADGE).forEach(function (k) { pic(BADGE[k]); }); ["party", "snow", "space", "jungle", "beach", "castle", "stage"].forEach(thp);
     G("sthelp").classList.add("on"); helpDots();
     (function f() { if (!HELP) return; HELP.raf = requestAnimationFrame(f); helpDraw(); })();
   }
@@ -1025,5 +1123,5 @@
   }, true);
   if (/[?&]studio\b/.test(location.search)) { var go = function () { setTimeout(function () { open({}); }, 600); }; if (document.readyState === "complete") go(); else window.addEventListener("load", go); }
   document.addEventListener("visibilitychange", function () { if (document.hidden && ST && ST.open) { stopHold(true); clearTimeout(WARM); micOff(); } });
-  window.__studio = { open: open, close: close, help: openHelp, _st: function () { return ST; }, _film: function () { return FILM; }, _pitch: pitchShift, _places: PL, _help: function () { return HELP; }, _hf: function (n, t) { helpDraw(n, t); }, _mic: function () { return MICASK; }, _micOpen: function () { return !!MIC; } };
+  window.__studio = { open: open, close: close, help: openHelp, _st: function () { return ST; }, _film: function () { return FILM; }, _pitch: pitchShift, _places: PL, _help: function () { return HELP; }, _hf: function (n, t) { helpDraw(n, t); }, _mic: function () { return MICASK; }, _micOpen: function () { return !!MIC; }, _card: function () { return CARD; } };
 })();
