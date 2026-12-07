@@ -1,16 +1,25 @@
 /* 7 Dec 2026: Studio (the clapperboard), one stage. Live for everyone from 7 Dec 14:30 (was on a test link first).
-   The child's photographed drawings are the cast (up to 4 on stage). Hold a drawing and talk: the voice is recorded while the
-   finger slides it, then it plays straight back in a funny voice (smaller drawings squeakier, bigger ones deeper; pinch to
-   resize). Hold without talking and it just moves there. 36 real places (the Make it move photos plus six new ones), each with
-   its own tune and one surprise to tap (the twinkling star). Three buttons: places, undo and the curtain. The curtain plays the
-   show back as a film (the camera goes to whoever is talking, the music dips under voices), ending on the Step by Draw end page.
-   Sharing goes through the grown-ups gate (mim-films.js). Voices stay on this device: nothing is uploaded. */
+   The stage opens empty and the child chooses who is in the show from the tray: tap a drawing to put it on, tap again to take it
+   off (up to 4). The tray holds a camera tile (photograph a new drawing), the child's photographed drawings, then eight ready-made
+   ones from the app, so it is never empty. Before the first line the cast lines itself up.
+   Hold a drawing and talk: the voice is recorded while the finger slides it, then it plays straight back in a funny voice (pinch
+   to resize: smaller is squeakier, bigger deeper). Hold without talking and it just moves there. Tap a drawing and it does a
+   trick with a sound (jump, spin, wiggle, flip, rocket, ta-da: each tap the next one). Drawings sway gently by themselves.
+   36 real places (the Make it move photos plus six new ones), each with its own tune and one surprise to tap (the twinkling star).
+   Buttons: places, undo, the curtain, and a yellow ? that opens a picture guide (five moving pictures, no words; it opens by
+   itself the first time). The curtain plays the show back as a film (the camera goes to whoever is talking, the music dips under
+   voices), ending on the Step by Draw end page with watch again, share and new show. Choosing the cast and the place before the
+   first line is not part of the film. Sharing goes through the grown-ups gate (mim-films.js).
+   Voices stay on this device: nothing is uploaded. The microphone is asked for on the first real hold (grown-ups card), kept
+   ready while the stage is in use so the first word is not lost, and let go after a quiet minute, for the film and on closing.
+   If it is refused a crossed-out microphone button shows, to try again. */
 (function () {
   "use strict";
   var G = function (i) { return document.getElementById(i); };
   var BASE = "mim-kit/", VER = "s1", TAU = Math.PI * 2, FA = 0.5625;   /* the stage is a 9:16 frame: 0.5625 wide, 1 high */
-  var FW = 720, FH = 1280, MAXLINES = 8, MAXHOLD = 6, MAXON = 4, END = 2.6;
+  var FW = 720, FH = 1280, MAXLINES = 10, MAXHOLD = 6, MAXON = 4, END = 2.6, S0 = 0.2;   /* S0: a drawing's height when it comes on */
   var NAVY = "#081130";
+  var READY = ["dx_lion", "dx_robot", "dx_monkey_m", "dx_octopus_o", "dx_unicorn", "dx_frog", "dx_owl_o", "dx_astronaut"];   /* ready-made drawings from the app, so there is always someone to put on the stage */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, u) { return a + (b - a) * u; }
   function eio(u) { u = clamp(u, 0, 1); return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }
@@ -94,22 +103,44 @@
     return z;
   }
   function envelope(z, sr) { var step = Math.round(sr / 50), e = [], m = 0; for (var i = 0; i < z.length; i += step) { var s = 0; for (var j = i; j < Math.min(z.length, i + step); j++) s += z[j] * z[j]; var v = Math.sqrt(s / step); e.push(v); if (v > m) m = v; } return e.map(function (v) { return m ? v / m : 0; }); }
-  function voiceFor(s) { return clamp(1.62 * Math.pow(0.24 / s, 0.55), 0.68, 2.1); }
+  function base(c) { return Math.min(S0, 0.27 / c.ar); }   /* the height a drawing comes on at: S0, less for a wide one, so it is never wider than about half a phone screen */
+  function voiceFor(c) { return clamp(1.62 * Math.pow(base(c) / c.s, 0.55), 0.68, 2.1); }   /* pinched smaller is squeakier, bigger is deeper */
 
   /* ------------------------------------------------------------ the microphone: on only while a drawing is held */
-  var MIC = null, MICASK = 0;
+  var MIC = null, MICP = null, MICWANT = false, MICERR = false, MICFAIL = false, MICASK = 0;   /* MICASK: 0 not asked yet, 1 asking, 2 off, 3 allowed */
+  function sess(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }   /* iPhone: say when we record and when we only play, so play-back is not left quiet */
   function micOn() {
+    MICWANT = true;
     if (MIC) return Promise.resolve(MIC);
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(null);
-    var a = actx(); if (!a) return Promise.resolve(null);
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+    if (MICP) return MICP;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { MICERR = true; return Promise.resolve(null); }
+    var a = actx(); if (!a) { MICERR = true; return Promise.resolve(null); }
+    sess("play-and-record");
+    MICP = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }).then(function (st) {
+      MICP = null;
+      if (!MICWANT) { st.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); sess("playback"); return null; }   /* let go before the microphone was ready */
       var src = a.createMediaStreamSource(st), sp = a.createScriptProcessor(2048, 1, 1), mute = a.createGain(); mute.gain.value = 0;
       src.connect(sp); sp.connect(mute); mute.connect(a.destination);
       sp.onaudioprocess = function (e) { var R = ST && ST.hold && ST.hold.rec; if (!R) return; var d = e.inputBuffer.getChannelData(0), c = new Float32Array(d), s = 0; for (var i = 0; i < c.length; i++) s += c[i] * c[i]; var v = Math.sqrt(s / c.length); R.ch.push(c); R.lv = v; if (v > R.pk) R.pk = v; };
       MIC = { st: st, src: src, sp: sp, mute: mute }; return MIC;
-    }).catch(function () { MICASK = 2; return null; });
+    }).catch(function () { MICP = null; MICERR = true; sess("playback"); return null; });
+    return MICP;
   }
-  function micOff() { if (!MIC) return; try { MIC.sp.onaudioprocess = null; MIC.src.disconnect(); MIC.sp.disconnect(); MIC.mute.disconnect(); } catch (e) {} MIC.st.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); MIC = null; }
+  function micOff() { MICWANT = false; if (!MIC) return; try { MIC.sp.onaudioprocess = null; MIC.src.disconnect(); MIC.sp.disconnect(); MIC.mute.disconnect(); } catch (e) {} MIC.st.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); MIC = null; sess("playback"); }
+  var WARM = 0;
+  function warm() {   /* keeps the microphone ready while the stage is being used, so the first word is not lost; let go after a quiet minute, for the film, the guide and when the stage closes */
+    if (MICASK !== 3 || !ST || !ST.open || FILM || HELP) return Promise.resolve(null);
+    clearTimeout(WARM); WARM = setTimeout(cool, 60000); return micOn();
+  }
+  function cool() { clearTimeout(WARM); WARM = 0; if (ST && ST.hold) { WARM = setTimeout(cool, 10000); return; } micOff(); }
+  function micBtn() { var b = G("stmic"); if (b) b.classList.toggle("on", MICASK === 2); }
+  function askMic() {   /* the grown-ups card: shown the first time a drawing is held, and again from the crossed-out microphone button */
+    MICASK = 1;
+    G("stcardp").textContent = MICFAIL ? "The microphone is switched off for this site. Allow it in your browser settings, then tap Allow." : "The Studio records voices for the show. They stay on this device and are never uploaded.";
+    G("stcard").classList.add("on");
+    G("styes").onclick = function () { G("stcard").classList.remove("on"); MICERR = false; micOn().then(function (m) { MICASK = m ? 3 : 2; MICFAIL = !m; MICERR = false; if (m) warm(); else micOff(); micBtn(); }); };
+    G("stno").onclick = function () { G("stcard").classList.remove("on"); MICASK = 2; micBtn(); };
+  }
 
   /* ------------------------------------------------------------ the cast: newest photo of each drawing */
   function trim(src) {
@@ -122,6 +153,39 @@
     } catch (e) {}
     var f = document.createElement("canvas"), fs = 84 / Math.max(c.width, c.height); f.width = f.height = 96; f.getContext("2d").drawImage(c, (96 - c.width * fs) / 2, (96 - c.height * fs) / 2, c.width * fs, c.height * fs);
     return { cv: c, ar: c.width / c.height, face: f.toDataURL("image/png") };
+  }
+  /* ready-made drawings: the app's own finished picture as a paper cut-out with a white edge, like a photographed one */
+  var RCACHE = {};
+  function sticker(c) {
+    var w = c.width, h = c.height, d;
+    try { d = c.getContext("2d").getImageData(0, 0, w, h).data; } catch (e) { return c; }
+    var out = new Uint8Array(w * h), st = new Int32Array(w * h), n = 0, i, p, x, y;
+    function see(q) { if (!out[q] && d[q * 4 + 3] < 40) { out[q] = 1; st[n++] = q; } }
+    for (i = 0; i < w; i++) { see(i); see((h - 1) * w + i); } for (i = 0; i < h; i++) { see(i * w); see(i * w + w - 1); }
+    while (n) { p = st[--n]; x = p % w; y = (p - x) / w; if (x > 0) see(p - 1); if (x < w - 1) see(p + 1); if (y > 0) see(p - w); if (y < h - 1) see(p + w); }
+    var m = document.createElement("canvas"); m.width = w; m.height = h; var mg = m.getContext("2d"), im = mg.createImageData(w, h), o = im.data;
+    for (i = 0; i < w * h; i++) if (!out[i]) { o[i * 4] = 255; o[i * 4 + 1] = 254; o[i * 4 + 2] = 249; o[i * 4 + 3] = 255; }   /* everything the outline closes in is paper */
+    mg.putImageData(im, 0, 0);
+    var r = document.createElement("canvas"); r.width = w; r.height = h; var rg = r.getContext("2d"), R = Math.max(5, Math.round(Math.max(w, h) * 0.016));
+    for (i = 0; i < 20; i++) rg.drawImage(m, Math.cos(i / 20 * TAU) * R, Math.sin(i / 20 * TAU) * R);
+    rg.drawImage(m, 0, 0); rg.drawImage(c, 0, 0);
+    return r;
+  }
+  function readyCast(key) {
+    if (RCACHE[key] !== undefined) return RCACHE[key];
+    var res = null;
+    try {
+      var D = (typeof DX !== "undefined" && DX && DX.get) ? DX.get(key) : null;
+      if (D && D.steps && D.canvas) {
+        var cw = D.canvas.w || 100, ch = D.canvas.h || 100, k = 520 / Math.max(cw, ch), pad = 22, c = document.createElement("canvas"); c.width = Math.round(cw * k) + pad * 2; c.height = Math.round(ch * k) + pad * 2;
+        var g = c.getContext("2d", { willReadFrequently: true }); g.translate(pad, pad); g.scale(k, k);
+        D.steps.forEach(function (s) { (s.add || []).forEach(function (it) { if (!it.fill) return; g.fillStyle = it.fill; if (it.cut) { g.save(); it.cut.forEach(function (q) { g.clip(new Path2D("M-9999 -9999H9999V9999H-9999Z " + q), "evenodd"); }); g.fill(new Path2D(it.d)); g.restore(); } else g.fill(new Path2D(it.d)); }); });
+        g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#2b2b2b";
+        D.steps.forEach(function (s) { (s.add || []).forEach(function (it) { if (it.fill) return; g.lineWidth = (it.w || 1.4) * 0.6; g.stroke(new Path2D(it.d)); }); });
+        res = trim(sticker(c));
+      }
+    } catch (e) { res = null; }
+    RCACHE[key] = res; return res;
   }
   function makes() {
     return new Promise(function (res) {
@@ -144,8 +208,9 @@
   function snapshot() { return { place: ST.place, cast: ST.cast.map(function (c) { return { x: c.x, y: c.y, s: c.s, on: c.on }; }) }; }
   function restore(S) { ST.place = S.place; S.cast.forEach(function (o, i) { var c = ST.cast[i]; if (c) { c.x = o.x; c.y = o.y; c.s = o.s; c.on = o.on; } }); }
   function onStage() { return ST.cast.filter(function (c) { return c.on; }); }
-  function lines() { return ST.ev.filter(function (e) { return e.type === "say" || e.type === "move"; }).length; }
-  function push(e) { ST.ev.push(e); paintStrip(); paintButtons(); }
+  function setup(e) { return e.type === "join" || e.type === "leave" || e.type === "place"; }
+  function lines() { return ST.ev.filter(function (e) { return e.type === "say" || e.type === "move" || e.type === "act"; }).length; }
+  function push(e) { ST.ev.push(e); ST.done = false; paintStrip(); paintButtons(); }
 
   /* ------------------------------------------------------------ drawing a frame (live stage and the film share this) */
   /* V: {W,H,k (px per stage unit), ox, oy} */
@@ -262,10 +327,11 @@
     "#ststrip i{width:27px;height:27px;border-radius:50%;flex:none;border:2.5px dashed rgba(255,255,255,.9);background:rgba(8,17,48,.18) center/82% no-repeat}" +
     "#ststrip i.f{border:2.5px solid #fff;background-color:#fff;box-shadow:0 2px 5px rgba(8,17,48,.35)}#ststrip i.m{border-style:dashed;border-color:#fff;background-color:#fff}" +
     "#ststrip i.p{border:2.5px solid #fff;background-size:cover;box-shadow:0 2px 5px rgba(8,17,48,.35)}#ststrip i.j{border:2.5px solid #2fb344;background-color:#fff}#ststrip i.l{border:2.5px solid #fff;background-color:#fff;opacity:.45}" +
+    "#ststrip i.a{border:2.5px solid #f5b301;background-color:#fff8dc;box-shadow:0 2px 5px rgba(8,17,48,.35)}" +
     "#ststrip i.s{border:2.5px solid #fff;background-color:#fff;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='%23f5b301'/%3E%3C/svg%3E\");background-size:62%}" +
     "#sttray{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:96px;border-radius:26px;background:rgba(255,255,255,.94);box-shadow:0 5px 0 rgba(8,17,48,.22),0 8px 18px rgba(8,17,48,.25);display:flex;align-items:center;gap:10px;padding:0 12px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}" +
     "#sttray .tt{width:72px;height:72px;border-radius:16px;background:#e9f4ff center/84% no-repeat;border:0;border-bottom:4px solid #3d7fc4;position:relative;flex:none;padding:0}" +
-    "#sttray .tt.on{opacity:.38}#sttray .tt.on:after{content:'';position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:#2fb344 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E\") center/70% no-repeat}" +
+    "#sttray .tt.on{background-color:#dff6e3;border-bottom-color:#2fb344;box-shadow:inset 0 0 0 4px #2fb344}#sttray .tt.on:after{content:'';position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:#2fb344 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E\") center/70% no-repeat}" +
     "#sttray .tt.cam{background:#fff3c4;border-bottom-color:#e0a800;display:flex;align-items:center;justify-content:center}#sttray .tt.cam svg{width:38px;height:38px}" +
     "#stsheet{position:absolute;inset:0;background:#fdf3d7;display:none;overflow-y:auto;z-index:3}#stsheet.on{display:block}" +
     "#stgrid{padding:calc(max(14px,env(safe-area-inset-top)) + 70px) 12px 30px;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;max-width:720px;margin:0 auto}" +
@@ -278,7 +344,18 @@
     "#stfilm{position:absolute;inset:0;background:#000;display:none;z-index:6;align-items:center;justify-content:center}#stfilm.on{display:flex}#stfilm.done{background:#bbddf8}" +
     "#stfilm canvas{width:100%;height:100%;object-fit:contain}#stfx{left:max(14px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 8px));z-index:2}" +
     "#stend{position:absolute;left:0;right:0;bottom:0;display:none;align-items:center;justify-content:center;gap:30px;padding:0 16px max(26px,calc(env(safe-area-inset-bottom) + 12px))}#stfilm.done #stend{display:flex}" +
-    "#stend .rb{position:static}#stend .stbig{width:92px!important;height:92px!important;background:#2fb344!important;color:#fff!important}#stend .stbig svg{width:44px!important;height:44px!important}";
+    "#stend .rb{position:static}#stend .stbig{width:92px!important;height:92px!important;background:#2fb344!important;color:#fff!important}#stend .stbig svg{width:44px!important;height:44px!important}" +
+    "#sbst #sthb{left:max(14px,env(safe-area-inset-left));top:calc(max(14px,calc(env(safe-area-inset-top) + 8px)) + 66px);background:#ffd43b}" +
+    "#sbst #stmic{left:max(14px,env(safe-area-inset-left));top:calc(max(14px,calc(env(safe-area-inset-top) + 8px)) + 132px);display:none}#sbst #stmic.on{display:flex;animation:stpulse 1.6s infinite}" +
+    "#sttray .tt.cam:before{content:'';position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:#2a8fd8 url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E\") center/66% no-repeat}" +
+    "#sttray .tt .hd{position:absolute;left:20px;top:33px;width:40px;height:50px;pointer-events:none;z-index:2;background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 4 54 68'%3E%3Cpath d='M27 40V15A6 6 0 0 1 39 15V32L54 36Q62 38 60 45L57 62Q55 68 50 68H36Q32 68 30 65L17 47Q15 40 25 40Z' fill='%23fff' stroke='%23081130' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E\") center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(8,17,48,.4));animation:sttap 1.3s ease-in-out infinite}" +
+    "#sttray .tt .rp{position:absolute;left:14px;top:14px;width:44px;height:44px;border-radius:50%;border:4px solid #2a8fd8;box-sizing:border-box;pointer-events:none;opacity:0;animation:strip 1.3s ease-out infinite}" +
+    "@keyframes sttap{0%,100%{transform:translate(9px,11px)}42%,62%{transform:translate(0,0) scale(.93)}}@keyframes strip{0%,45%{opacity:0;transform:scale(.5)}55%{opacity:.95}100%{opacity:0;transform:scale(1.45)}}" +
+    "#sthelp{position:absolute;inset:0;z-index:7;background:#fdf3d7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;box-sizing:border-box;padding:calc(max(14px,env(safe-area-inset-top)) + 64px) 16px calc(env(safe-area-inset-bottom) + 16px)}#sthelp.on{display:flex}" +
+    "#sthcv{flex:none;width:min(88vw,calc((100vh - 300px)*.75),450px);width:min(88vw,calc((100dvh - 280px)*.75),450px);height:auto;aspect-ratio:3/4;border-radius:28px;background:#081130;box-shadow:0 6px 0 rgba(8,17,48,.25),0 10px 24px rgba(8,17,48,.25)}" +
+    "#sthdots{display:flex;gap:14px;align-items:center;height:18px;flex:none}#sthdots i{width:14px;height:14px;border-radius:50%;background:rgba(8,17,48,.22);transition:transform .15s}#sthdots i.on{background:#081130;transform:scale(1.3)}" +
+    "#sbst #sthx{left:max(14px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 8px))}" +
+    "#sbst #sthnext{position:static;flex:none;width:84px;height:84px;background:#2fb344;color:#fff}#sbst #sthnext svg{width:42px;height:42px}";
   document.head.appendChild(css);
   var ICON = {
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -288,22 +365,33 @@
     cam: '<svg viewBox="0 0 24 24" fill="none" stroke="#081130" stroke-width="2.4" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>',
     mic: '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#081130" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#ffd9d6"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     replay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 1 2.2 5.1"/><path d="M4 7v5.4h5.4"/></svg>',
-    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>'
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.7-1.8 1.4-1.8 2.9"/><path d="M12 19.2v.1"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12.5 5.5L19 12l-6.5 6.5"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.8 4.8L19 7.5"/></svg>',
+    micoff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path d="M4 3.5l16 17" stroke="#e5484d" stroke-width="3"/></svg>'
   };
   function build() {
     if (G("sbst")) return;
     var w = document.createElement("div"); w.id = "sbst"; w.className = "off";
     w.innerHTML = '<canvas class="stc" id="stcv"></canvas><div id="ststrip"></div>' +
       '<button class="rb" id="stx" aria-label="Close">' + ICON.x + '</button><button class="rb" id="stcur" aria-label="Play the show">' + ICON.cur + '</button>' +
-      '<button class="rb" id="stpl" aria-label="Places"></button><button class="rb" id="stun" aria-label="Undo">' + ICON.undo + '</button><div id="sttray"></div>' +
+      '<button class="rb" id="stpl" aria-label="Places"></button><button class="rb" id="stun" aria-label="Undo">' + ICON.undo + '</button>' +
+      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><div id="sttray"></div>' +
       '<div id="stsheet"><button class="rb" id="stsback" aria-label="Back">' + ICON.back + '</button><div id="stgrid"></div></div>' +
-      '<div id="stcard"><div>' + ICON.mic + '<b>Grown-ups</b><p>Studio records voices for the show. They stay on this device and are never uploaded.</p><div class="row"><button class="no" id="stno">Not now</button><button class="yes" id="styes">Allow</button></div></div></div>' +
-      '<div id="stfilm"><canvas id="stfcv" width="' + FW + '" height="' + FH + '"></canvas><button class="rb" id="stfx" aria-label="Back to the stage">' + ICON.x + '</button><div id="stend"><button class="rb" id="stagain" aria-label="Watch again">' + ICON.replay + '</button><button class="rb stbig" id="stshare" aria-label="Share my show">' + ICON.share + '</button></div></div>' +
+      '<div id="stcard"><div>' + ICON.mic + '<b>Grown-ups</b><p id="stcardp">The Studio records voices for the show. They stay on this device and are never uploaded.</p><div class="row"><button class="no" id="stno">Not now</button><button class="yes" id="styes">Allow</button></div></div></div>' +
+      '<div id="stfilm"><canvas id="stfcv" width="' + FW + '" height="' + FH + '"></canvas><button class="rb" id="stfx" aria-label="Back to the stage">' + ICON.x + '</button><div id="stend"><button class="rb" id="stagain" aria-label="Watch again">' + ICON.replay + '</button><button class="rb stbig" id="stshare" aria-label="Share my show">' + ICON.share + '</button><button class="rb" id="stnew" aria-label="New show">' + ICON.plus + '</button></div></div>' +
+      '<div id="sthelp"><button class="rb" id="sthx" aria-label="Close">' + ICON.x + '</button><canvas id="sthcv" width="900" height="1200" aria-label="How it works, in pictures"></canvas><div id="sthdots"><i></i><i></i><i></i><i></i><i></i></div><button class="rb" id="sthnext" aria-label="Next">' + ICON.next + '</button></div>' +
       '<input type="file" id="stfile" accept="image/*" capture="environment" style="display:none">';
     document.body.appendChild(w);
     G("stx").onclick = close; G("stun").onclick = undo; G("stcur").onclick = premiere; G("stpl").onclick = openPlaces; G("stsback").onclick = function () { G("stsheet").classList.remove("on"); };
     G("stfx").onclick = endFilm; G("stagain").onclick = function () { if (FILM) runFilm(); }; G("stshare").onclick = function () { var n = 0; (function tryIt() { var M = window.__mimFilms; if (!FILM) return; if (FILM.file) { if (M && M.share) M.share(FILM.file); else save(FILM.file); } else if (n++ < 30) setTimeout(tryIt, 100); })(); };
     G("stfile").onchange = gotPhoto;
+    G("stnew").onclick = function () { endFilm(); reset(); };
+    G("sthb").onclick = openHelp; G("sthx").onclick = closeHelp; G("sthnext").onclick = function () { if (HELP) helpGo(HELP.n + 1); }; G("sthcv").onclick = function () { if (HELP) helpGo(HELP.n + 1); };
+    [].forEach.call(G("sthdots").children, function (d, i) { d.onclick = function () { helpGo(i); }; });
+    G("stmic").onclick = function () { if (ST && !FILM) { stopHold(true); askMic(); } };
     var grid = G("stgrid"); PL.forEach(function (p) { var b = document.createElement("button"); b.setAttribute("data-k", p[0]); b.setAttribute("aria-label", p[0]); b.style.backgroundImage = "url(" + BASE + "thumb/" + p[0] + ".jpg?v=" + VER + ")"; b.onclick = function () { pickPlace(p[0]); }; grid.appendChild(b); });
     var cv = G("stcv"); cv.addEventListener("pointerdown", down); cv.addEventListener("pointermove", move); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
     window.addEventListener("resize", size);
@@ -318,52 +406,92 @@
 
   /* ------------------------------------------------------------ opening and closing */
   function open(opt) {
-    opt = opt || {}; build(); actx(); size();
+    opt = opt || {}; build(); actx(); size(); if (!MIC && !MICP) sess("playback");
     var w = G("sbst"); w.classList.remove("off");
+    if (ST && (ST.done || !lines())) ST = null;   /* a finished show, or one not begun: start again with the newest drawings */
     var fresh = !ST; if (fresh) ST = { cast: [], place: "stage", ev: [], snaps: [], fx: null, hold: null, s0: null, k: opt.key || null };
     ST.open = true;
-    var want = opt.key || null, K = window.__mimKit, def = want && K && K.films && K.films[want];
+    var want = opt.key || null, K = window.__mimKit, def = want && K && K.films && K.films[want], mine = ST;
     if (fresh && def && PK[def.bg]) ST.place = def.bg;
-    paintButtons(); paintStrip(); tune(); loop();
-    if (!fresh) { paintTray(); return; }
+    paintButtons(); paintStrip(); tune(); loop(); micBtn();
+    ACTS.forEach(function (A) { A.snds.forEach(function (q) { snd(q[0]); }); }); snd("pop"); snd("zip");   /* so the first tap answers at once */
+    if (!fresh) {
+      paintTray();
+      makes().then(function (list) {
+        var have = {}; ST.cast.forEach(function (c) { have[c.id] = 1; });
+        return Promise.all(list.filter(function (m) { return !have[m.id]; }).map(function (m) { return blobImg(m.blob).then(function (im) { if (!im) return null; var t = trim(im); return { id: m.id, key: m.key, nw: m.t || Date.now(), cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false }; }); }));
+      }).then(function (add) {
+        if (ST !== mine) return;
+        add.filter(Boolean).forEach(function (c) { ST.cast.push(c); if (ST.s0) ST.s0.cast.push({ x: 0, y: 0, s: S0, on: false }); ST.snaps.forEach(function (q) { q.cast.push({ x: 0, y: 0, s: S0, on: false }); }); });
+        if (add.length) paintTray();
+        if (want) { var j = -1; ST.cast.forEach(function (c, i) { if (j < 0 && c.key === want && !c.rm) j = i; }); if (j >= 0 && !ST.cast[j].on) join(j); }
+      });
+      return;
+    }
     makes().then(function (list) {
-      if (want) list.sort(function (a, b) { return (b.key === want) - (a.key === want); });
-      return Promise.all(list.map(function (m) { return blobImg(m.blob).then(function (im) { if (!im) return null; var t = trim(im); return { id: m.id, key: m.key, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: 0.24, on: false }; }); }));
+      return Promise.all(list.map(function (m) { return blobImg(m.blob).then(function (im) { if (!im) return null; var t = trim(im); return { id: m.id, key: m.key, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false }; }); }));
     }).then(function (cast) {
+      if (ST !== mine) return;
       ST.cast = cast.filter(Boolean);
-      if (ST.cast[0]) { var c = ST.cast[0]; c.on = true; c.x = FA / 2; c.y = 0.8; }
+      READY.forEach(function (k) {   /* then the ready-made ones, unless the child has drawn that one */
+        if (ST.cast.some(function (c) { return c.key === k; })) return; var t = readyCast(k); if (!t) return;
+        ST.cast.push({ id: "r_" + k, key: k, rm: 1, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false });
+      });
+      /* the stage starts empty: the child chooses who is in the show from the tray. Coming from one drawing, that one is already there. */
+      if (want) { var c = ST.cast.filter(function (q) { return q.key === want && !q.rm; })[0]; if (c) { c.on = true; c.x = FA / 2; c.y = 0.775; c.s = base(c); c.jn = 1; } }
       ST.s0 = snapshot(); paintTray(); paintButtons();
+      var seen = 1; try { seen = localStorage.getItem("sbst-help"); } catch (e) {}
+      if (!seen && !opt.quiet) openHelp();   /* the first time: the picture guide */
     });
   }
+  function reset() {   /* a new show: an empty stage, the same drawings in the tray */
+    if (!ST) return; stopHold(true); ST.ev = []; ST.snaps = []; ST.fx = null; ST.done = false; TALK = null; ST.place = "stage";
+    ST.cast.forEach(function (c) { c.on = false; c.s = base(c); }); ST.s0 = snapshot(); paintStrip(); paintButtons(); paintTray(); tune();
+  }
   function close() {
-    stopHold(true); micOff(); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; }
+    closeHelp(); stopHold(true); clearTimeout(WARM); micOff(); sess("auto"); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; }
     var w = G("sbst"); if (w) w.classList.add("off"); if (ST) ST.open = false; if (RAF) cancelAnimationFrame(RAF); RAF = 0;
   }
-  var TUNE = null, TUNEK = "", MUSG = null;
+  var TUNE = null, TUNEK = "", MUSG = null, MUSV = 0.3;
   function tune() {
     var a = actx(); if (!a || !ST) return; var k = PK[ST.place].tune;
-    if (!MUSG) { MUSG = a.createGain(); MUSG.gain.value = 0.22; MUSG.connect(OUT()); }
+    if (!MUSG) { MUSG = a.createGain(); MUSG.gain.value = MUSV; MUSG.connect(OUT()); }
     if (TUNE && TUNEK === k) return; if (TUNE) TUNE.then(function (t) { t.stop(); });
     TUNEK = k; TUNE = loopTune(k, MUSG);
   }
   function musicTo(v) { if (MUSG && AC) { MUSG.gain.cancelScheduledValues(AC.currentTime); MUSG.gain.setTargetAtTime(v, AC.currentTime, 0.08); } }
 
   /* ------------------------------------------------------------ tray, strip, buttons */
+  function order() {   /* the tray's order: photos taken here (newest first), the child's drawings, then the ready-made ones */
+    var a = ST.cast.map(function (c, i) { return i; });
+    a.sort(function (p, q) { var A = ST.cast[p], B = ST.cast[q]; return (A.rm ? 1 : 0) - (B.rm ? 1 : 0) || (B.nw || 0) - (A.nw || 0) || p - q; });
+    return a;
+  }
   function paintTray() {
-    var t = G("sttray"); if (!t || !ST) return; t.innerHTML = "";
-    ST.cast.forEach(function (c, i) { var b = document.createElement("button"); b.className = "tt" + (c.on ? " on" : ""); b.style.backgroundImage = "url(" + c.face + ")"; b.setAttribute("aria-label", "Drawing " + (i + 1)); b.onclick = function () { join(i); }; t.appendChild(b); });
-    var cam = document.createElement("button"); cam.className = "tt cam"; cam.setAttribute("aria-label", "Photo of a drawing"); cam.innerHTML = ICON.cam; cam.onclick = function () { G("stfile").click(); }; t.appendChild(cam);
+    var t = G("sttray"); if (!t || !ST) return; var sl = t.scrollLeft; t.innerHTML = "";
+    var cam = document.createElement("button"); cam.className = "tt cam"; cam.setAttribute("aria-label", "Add a drawing: take a photo of it"); cam.innerHTML = ICON.cam; cam.onclick = function () { G("stfile").click(); }; t.appendChild(cam);
+    var show = !onStage().length && !lines();   /* nobody chosen yet: a hand taps the first drawing */
+    order().forEach(function (i, n) {
+      var c = ST.cast[i], b = document.createElement("button"); b.className = "tt" + (c.on ? " on" : ""); b.style.backgroundImage = "url(" + c.face + ")"; b.setAttribute("data-i", i);
+      b.setAttribute("aria-label", "Drawing " + (n + 1) + (c.on ? ", on the stage" : "")); b.setAttribute("aria-pressed", c.on ? "true" : "false");
+      b.onclick = function () { if (c.on) leave(i); else join(i); };
+      if (show && n === 0) b.innerHTML = '<i class="rp"></i><i class="hd"></i>';
+      t.appendChild(b);
+    });
+    t.scrollLeft = sl;
     G("stpl").style.backgroundImage = "url(" + BASE + "thumb/" + ST.place + ".jpg?v=" + VER + ")";
   }
   function paintStrip() {
-    var s = G("ststrip"); if (!s || !ST) return; var h = "", cap = Math.max(3, Math.floor((s.clientWidth || 210) / 30)), empty = Math.max(0, Math.min(MAXLINES - lines(), cap - ST.ev.length));
-    ST.ev.slice(Math.max(0, ST.ev.length - (cap - empty))).forEach(function (e) {
+    var s = G("ststrip"); if (!s || !ST) return; var f = 0; while (f < ST.ev.length && setup(ST.ev[f])) f++;
+    var evs = ST.ev.slice(f), h = "", cap = Math.max(3, Math.floor((s.clientWidth || 210) / 30)), empty = Math.max(0, Math.min(MAXLINES - lines(), cap - evs.length));
+    evs.slice(Math.max(0, evs.length - (cap - empty))).forEach(function (e) {
       var c = ST.cast[e.who];
       if (e.type === "say") h += '<i class="f" style="background-image:url(' + c.face + ')"></i>';
       else if (e.type === "move") h += '<i class="m" style="background-image:url(' + c.face + ')"></i>';
       else if (e.type === "join") h += '<i class="j" style="background-image:url(' + c.face + ')"></i>';
       else if (e.type === "leave") h += '<i class="l" style="background-image:url(' + c.face + ')"></i>';
       else if (e.type === "place") h += '<i class="p" style="background-image:url(' + BASE + "thumb/" + e.k + ".jpg?v=" + VER + ')"></i>';
+      else if (e.type === "act") h += '<i class="a" style="background-image:url(' + c.face + ')"></i>';
       else if (e.type === "sur") h += '<i class="s"></i>';
     });
     for (var i = 0; i < empty; i++) h += "<i></i>";
@@ -371,16 +499,49 @@
   }
   function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length); var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
 
+  /* ------------------------------------------------------------ tricks: a tap makes a drawing do one, with its sound; each tap is the next trick */
+  var ACTS = [
+    { k: "jump", d: 1.3, snds: [["boing", 0, 0.6], ["boing", 0.57, 0.4, 0, 1.25]] },
+    { k: "spin", d: 1.5, snds: [["whee", 0, 0.55, 1]] },
+    { k: "wiggle", d: 1.8, snds: [["heehee", 0, 0.6, 1]] },
+    { k: "flip", d: 1.3, snds: [["yaaay", 0, 0.55, 1]] },
+    { k: "rocket", d: 1.9, snds: [["whistle_up", 0, 0.35], ["bonk", 1.42, 0.7]] },
+    { k: "tadaa", d: 1.5, snds: [["tadaa", 0, 0.6, 1], ["sparkle", 0.05, 0.35]] }
+  ];
+  function bump(u, c, w) { return Math.exp(-Math.pow((u - c) / w, 2)); }
+  function actFx(k, el) {   /* how a trick moves a drawing, el seconds in */
+    var A = ACTS[k], u = el / A.d, o = {}, h, p, w; if (!A || u < 0 || u > 1) return o;
+    switch (A.k) {
+      case "jump": p = Math.min(u / 0.88, 1); h = p >= 1 ? 0 : (p < 0.5 ? 1 : 0.6) * 4 * ((p * 2) % 1) * (1 - (p * 2) % 1); w = bump(u, 0.44, 0.045) + bump(u, 0.88, 0.045); o.dy = -0.13 * h; o.sq = (1 + 0.08 * h) * (1 - 0.14 * w); o.sx = (1 - 0.04 * h) * (1 + 0.1 * w); break;
+      case "spin": o.rot = 720 * eio(u); o.dy = -0.05 * Math.sin(Math.PI * u); break;
+      case "wiggle": w = Math.sin(u * Math.PI * 8) * env(u, 0.08, 0.14); o.rot = 16 * w; o.dx = 0.022 * w; o.dy = -0.016 * Math.abs(w); break;
+      case "flip": o.dy = -0.2 * Math.sin(Math.PI * u); o.rot = -360 * eio(seg(u, 0.08, 0.92)); break;
+      case "rocket": h = u < 0.75 ? Math.sin(Math.PI * clamp(u / 0.75, 0, 1)) : 0; w = bump(u, 0.75, 0.04); o.dy = -1.15 * h; o.sq = (1 + 0.18 * Math.min(1, h * 3)) * (1 - 0.2 * w); o.sx = (1 - 0.1 * Math.min(1, h * 3)) * (1 + 0.16 * w); break;
+      case "tadaa": p = env(u, 0.22, 0.3); o.sq = 1 + 0.38 * p; o.sx = 1 + 0.38 * p; o.rot = 5 * Math.sin(u * Math.PI * 6) * p; o.deco = p; break;
+    }
+    return o;
+  }
+  function addFx(o, f) { o.dx = (o.dx || 0) + (f.dx || 0); o.dy = (o.dy || 0) + (f.dy || 0); o.rot = (o.rot || 0) + (f.rot || 0); o.sq = (o.sq || 1) * (f.sq || 1); o.sx = (o.sx || 1) * (f.sx || 1); if (f.deco) o.deco = f.deco; return o; }
+  function actDeco(g, V, c, p, t) {   /* ta-da: little stars around it */
+    var x = V.ox + c.x * V.k, y = V.oy + (c.y - c.s * 0.55) * V.k, r = Math.max(c.s, c.s * c.ar) * V.k * (0.62 + 0.25 * p);
+    for (var i = 0; i < 7; i++) { var a = -Math.PI * 0.95 + i / 6 * Math.PI * 0.9 + 0.15 * Math.sin(t * 3 + i); star(g, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9, (7 + (i % 3) * 3) * p * (V.k / 844)); }
+  }
+  function actSounds(e, play) { ACTS[e.k].snds.forEach(function (q) { play(q[0], q[1], q[2], q[3] ? 1.19 * (e.vr || 1) : (q[4] || 0)); }); }
+  function act(i, snap) {   /* a tap: the next trick */
+    var c = ST.cast[i], k = c.ak = ((c.ak == null ? -1 : c.ak) + 1) % ACTS.length, e = { type: "act", who: i, k: k, dur: ACTS[k].d, vr: clamp(voiceFor(c) / 1.62, 0.7, 1.3) };
+    ST.snaps.push(snap || snapshot()); c.act = { k: k, t0: performance.now() }; push(e);
+    actSounds(e, function (n, at, gain, rate) { if (at > 0) setTimeout(function () { if (c.act && c.act.k === k) fire(n, gain, rate); }, at * 1000); else fire(n, gain, rate); });
+  }
   /* ------------------------------------------------------------ what the child does */
   function hit(p) {
-    var on = ST.cast.map(function (c, i) { return i; }).filter(function (i) { return ST.cast[i].on; });
+    var on = ST.cast.map(function (c, i) { return i; }).filter(function (i) { return ST.cast[i].on; }).sort(function (a, b) { return ST.cast[a].y - ST.cast[b].y; });
     for (var j = on.length - 1; j >= 0; j--) { var c = ST.cast[on[j]], hw = c.s * c.ar / 2 + 0.02; if (p.x > c.x - hw && p.x < c.x + hw && p.y > c.y - c.s - 0.02 && p.y < c.y + 0.03) return on[j]; }
     return -1;
   }
   function starPos() { var vx = visX(); return { x: Math.min(vx[1], FA) - 0.09, y: 0.24 }; }
   var PTR = {};
   function down(e) {
-    if (!ST || FILM) return; actx(); var p = toStage(e); PTR[e.pointerId] = p;
+    if (!ST || FILM) return; actx(); warm(); var p = toStage(e); PTR[e.pointerId] = p;
     try { G("stcv").setPointerCapture(e.pointerId); } catch (x) {}
     var H = ST.hold;
     if (H && Object.keys(PTR).length === 2) { var ids = Object.keys(PTR), a = PTR[ids[0]], b = PTR[ids[1]]; H.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 0.01, s: ST.cast[H.who].s }; return; }
@@ -402,52 +563,62 @@
     if (lines() >= MAXLINES) { var cb = G("stcur"); if (cb && cb.animate) cb.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], 500); return; }   /* the show is full: time for the curtain */
     var c = ST.cast[i], H = { who: i, pid: pid, t0: performance.now(), ox: p.x - c.x, oy: p.y - c.y, x0: c.x, y0: c.y, path: [[0, c.x, c.y, c.s]], moved: false, rec: null, snap: snapshot() };
     ST.hold = H; H.timer = setTimeout(function () { if (ST.hold === H) endHold(null); }, MAXHOLD * 1000);
-    if (MICASK === 0) { MICASK = 1; G("stcard").classList.add("on"); G("styes").onclick = function () { G("stcard").classList.remove("on"); micOn().then(function (m) { MICASK = m ? 3 : 2; if (m) micOff(); }); }; G("stno").onclick = function () { G("stcard").classList.remove("on"); MICASK = 2; }; stopHold(true); return; }
-    if (MICASK === 3) { musicTo(0.0); micOn().then(function (m) { if (ST.hold !== H || !m) { if (!m) MICASK = 2; return; } H.rec = { ch: [], pk: 0, lv: 0, sr: AC.sampleRate, at: (performance.now() - H.t0) / 1000 }; }); }
+    if (MICASK === 0) { H.ask = setTimeout(function () { if (ST && ST.hold === H) { restore(H.snap); stopHold(true); askMic(); } }, 380); return; }
+    if (MICASK === 3) { musicTo(0.0); MICERR = false; warm().then(function (m) { if (!m) { if (MICERR) { MICERR = false; MICASK = 2; MICFAIL = true; micBtn(); } return; } if (ST.hold !== H) return; H.rec = { ch: [], pk: 0, lv: 0, sr: AC.sampleRate, at: (performance.now() - H.t0) / 1000 }; }); }
   }
-  function stopHold(drop) { var H = ST && ST.hold; if (!H) return; clearTimeout(H.timer); ST.hold = null; if (H.rec) H.rec = null; micOff(); musicTo(0.22); if (drop) PTR = {}; }
+  function stopHold(drop) { var H = ST && ST.hold; if (!H) return; clearTimeout(H.timer); clearTimeout(H.ask); ST.hold = null; if (H.rec) H.rec = null; musicTo(MUSV); if (drop) PTR = {}; }
   function endHold(p) {
-    var H = ST.hold; if (!H) return; clearTimeout(H.timer); var c = ST.cast[H.who], t = (performance.now() - H.t0) / 1000, R = H.rec;
+    var H = ST.hold; if (!H) return; clearTimeout(H.timer); clearTimeout(H.ask); var c = ST.cast[H.who], t = (performance.now() - H.t0) / 1000, R = H.rec;
     H.path.push([t, c.x, c.y, c.s]); ST.hold = null; PTR = {};
     var full = false;
     /* dropped on the tray: off the stage */
-    if (p && p.sy > trayTop() - 6 && !full) { restore(H.snap); ST.snaps.push(H.snap); c.on = false; micOff(); musicTo(0.22); push({ type: "leave", who: H.who }); paintTray(); fire("zip", 0.5); return; }
+    if (p && p.sy > trayTop() - 6 && !full) { restore(H.snap); ST.snaps.push(H.snap); c.on = false; if (!lines()) arrange(); musicTo(MUSV); push({ type: "leave", who: H.who }); paintTray(); fire("zip", 0.5); return; }
     if (c.y > 0.96) c.y = 0.96;
-    var voice = R && R.ch.length && R.pk > 0.03 && t > 0.4;
-    micOff(); musicTo(0.22);
+    var voice = R && R.ch.length && R.pk > 0.02 && t > 0.4;
+    if (MICASK === 3 && t > 2.2 && (!R || !R.ch.length)) { MICASK = 2; MICFAIL = true; clearTimeout(WARM); micOff(); micBtn(); }   /* held for a while and the microphone gave nothing */
+    musicTo(MUSV);
     if (full) return;
     if (voice) {
       var n = 0; R.ch.forEach(function (x) { n += x.length; }); var x = new Float32Array(n), o = 0; R.ch.forEach(function (q) { x.set(q, o); o += q.length; });
-      var pch = voiceFor(c.s), z = pitchShift(x, pch), b = AC.createBuffer(1, z.length, R.sr); b.getChannelData(0).set(z);
+      var pch = voiceFor(c), z = pitchShift(x, pch), b = AC.createBuffer(1, z.length, R.sr); b.getChannelData(0).set(z);
       var ev = { type: "say", who: H.who, path: H.path, buf: b, env: envelope(z, R.sr), at: R.at, dur: Math.max(t, R.at + b.duration) };
       ST.snaps.push(H.snap); push(ev); say(ev);
     } else if (H.moved) { ST.snaps.push(H.snap); push({ type: "move", who: H.who, path: H.path, dur: t }); }
-    else { restore(H.snap); giggle(H.who); }
+    else { restore(H.snap); act(H.who, H.snap); }   /* a tap: a trick */
   }
   var TALK = null;   /* {who, t0, env} the live play-back after letting go */
-  function say(ev) { var a = actx(); if (!a) return; var s = a.createBufferSource(); s.buffer = ev.buf; s.connect(OUT()); musicTo(0.07); try { s.start(); } catch (e) {} TALK = { who: ev.who, t0: performance.now(), env: ev.env, dur: ev.buf.duration }; s.onended = function () { musicTo(0.22); }; }
-  function giggle(i) { var c = ST.cast[i], v = ["heehee", "haha", "heehee2"][Math.floor(Math.random() * 3)]; fire(v, 0.6, 1.19 * clamp(voiceFor(c.s) / 1.62, 0.7, 1.3)); TALK = { who: i, t0: performance.now(), env: [0.4, 0.9, 0.6, 1, 0.5, 0.8, 0.3, 0.7, 0.2, 0], dur: 0.6 }; }
+  function say(ev) { var a = actx(); if (!a) return; var s = a.createBufferSource(); s.buffer = ev.buf; s.connect(OUT()); musicTo(0.07); try { s.start(); } catch (e) {} TALK = { who: ev.who, t0: performance.now(), env: ev.env, dur: ev.buf.duration }; s.onended = function () { musicTo(MUSV); }; }
+  function arrange() {   /* before the first line the cast lines itself up, so nobody stands on anybody: one in the middle, two side by side, three or four in two rows */
+    var on = onStage(); if (!on.length) return; on.sort(function (a, b) { return (a.jn || 0) - (b.jn || 0); });
+    var vx = visX(), x0 = Math.max(vx[0], 0) + 0.1, x1 = Math.min(vx[1], FA) - 0.1;
+    var L = [[[0.5, 0.775]], [[0.04, 0.775], [0.96, 0.775]], [[0, 0.78], [0.5, 0.715], [1, 0.78]], [[0, 0.78], [0.34, 0.715], [0.67, 0.78], [1, 0.715]]][Math.min(on.length, 4) - 1];
+    on.forEach(function (c, i) { var q = L[Math.min(i, L.length - 1)]; c.x = lerp(x0, x1, q[0]); c.y = q[1]; });
+  }
   function join(i) {
-    if (!ST || FILM) return; var c = ST.cast[i]; if (c.on) return; if (onStage().length >= MAXON) { var b = G("sttray").children[i]; if (b && b.animate) b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], 260); return; }
+    if (!ST || FILM || ST.hold) return; var c = ST.cast[i]; if (c.on) return; if (onStage().length >= MAXON) { var b = G("sttray").querySelector('[data-i="' + i + '"]'); if (b && b.animate) b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(0)" }], 260); return; }
     var snap = snapshot(), vx = visX(), slots = [0.5, 0.25, 0.75, 0.38, 0.62], used = onStage().map(function (o) { return o.x; }), best = slots[0], bd = -1;
     slots.forEach(function (f) { var x = lerp(vx[0] + 0.08, vx[1] - 0.08, f), d = used.length ? Math.min.apply(null, used.map(function (u) { return Math.abs(u - x); })) : 1; if (d > bd + 0.001) { bd = d; best = x; } });
-    c.on = true; c.x = best; c.y = 0.8; c.s = 0.24; c.pop = performance.now();
-    ST.snaps.push(snap); push({ type: "join", who: i, x: c.x, y: c.y, s: c.s }); paintTray(); fire("pop", 0.6);
+    c.on = true; c.x = best; c.y = 0.775; c.s = base(c); c.pop = c.jn = performance.now(); if (!lines()) arrange();
+    warm(); ST.snaps.push(snap); push({ type: "join", who: i, x: c.x, y: c.y, s: c.s }); paintTray(); fire("pop", 0.6);
+  }
+  function leave(i) {   /* tapping a drawing that is on the stage takes it off again */
+    if (!ST || FILM || ST.hold) return; var c = ST.cast[i]; if (!c.on) return;
+    ST.snaps.push(snapshot()); c.on = false; if (TALK && TALK.who === i) TALK = null; if (!lines()) arrange(); push({ type: "leave", who: i }); paintTray(); fire("zip", 0.5);
   }
   function surprise() { var P = PK[ST.place]; ST.snaps.push(snapshot()); ST.fx = { k: P.fx, t0: performance.now() }; push({ type: "sur", k: ST.place }); fire(P.snd, P.snd === "applause" ? 0.75 : 0.7); }
   function openPlaces() { if (!ST || FILM) return; [].forEach.call(G("stgrid").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-k") === ST.place); }); G("stsheet").classList.add("on"); G("stsheet").scrollTop = 0; PL.forEach(function (p) { img(BASE + "thumb/" + p[0] + ".jpg?v=" + VER).catch(function () {}); }); }
   function pickPlace(k) { G("stsheet").classList.remove("on"); if (k === ST.place) return; ST.snaps.push(snapshot()); ST.place = k; ST.fx = null; push({ type: "place", k: k }); paintTray(); tune(); fire("zip", 0.4); photo(k).catch(function () {}); }
   function undo() {
     if (!ST || !ST.ev.length || FILM) return; var e = ST.ev.pop(), S = ST.snaps.pop(); if (S) restore(S);
-    ST.fx = null; TALK = null; paintStrip(); paintButtons(); paintTray(); tune(); fire("zip", 0.35, 0.8);
+    ST.fx = null; TALK = null; ST.cast.forEach(function (c) { c.act = null; }); paintStrip(); paintButtons(); paintTray(); tune(); fire("zip", 0.35, 0.8);
   }
   function gotPhoto() {
     var f = G("stfile").files && G("stfile").files[0]; G("stfile").value = ""; if (!f) return;
     blobImg(f).then(function (im) {
       if (!im) return; var S = window.__showTest, cv = null; try { cv = S && S.cutout ? S.cutout(im) : null; } catch (e) { cv = null; }
-      var t = trim(cv || im), i = ST.cast.length; ST.cast.push({ id: "p" + Date.now(), key: "", cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: 0.24, on: false });
-      if (!ST.s0) ST.s0 = snapshot(); else ST.s0.cast.push({ x: 0, y: 0, s: 0.24, on: false });
-      ST.snaps.forEach(function (s) { s.cast.push({ x: 0, y: 0, s: 0.24, on: false }); });
+      var t = trim(cv || im), i = ST.cast.length; ST.cast.push({ id: "p" + Date.now(), key: "", nw: Date.now(), cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false });
+      if (!ST.s0) ST.s0 = snapshot(); else ST.s0.cast.push({ x: 0, y: 0, s: S0, on: false });
+      ST.snaps.forEach(function (s) { s.cast.push({ x: 0, y: 0, s: S0, on: false }); });
       paintTray(); join(i);
     });
   }
@@ -456,7 +627,7 @@
   var RAF = 0;
   function loop() {
     if (RAF) cancelAnimationFrame(RAF);
-    function f() { if (!ST || !ST.open) { RAF = 0; return; } RAF = requestAnimationFrame(f); if (!FILM) live(); }
+    function f() { if (!ST || !ST.open) { RAF = 0; return; } RAF = requestAnimationFrame(f); if (!FILM && !HELP) live(); }
     RAF = requestAnimationFrame(f);
   }
   var PHOTO = {};
@@ -467,57 +638,61 @@
     drawPhoto(g, V, getPhoto(ST.place));
     var fel = ST.fx ? (now - ST.fx.t0) / 1000 : -1; if (ST.fx && fel > (FXDUR[ST.fx.k] || 3)) { ST.fx = null; fel = -1; }
     if (fel >= 0 && ST.fx.k === "spot") fxDraw(g, VW, VH, "spot", fel);
-    var on = []; ST.cast.forEach(function (c, i) { if (c.on) on.push(i); });
+    var on = []; ST.cast.forEach(function (c, i) { if (c.on) on.push(i); }); on.sort(function (a, b) { return ST.cast[a].y - ST.cast[b].y; });
     if (ST.hold) { on = on.filter(function (i) { return i !== ST.hold.who; }); on.push(ST.hold.who); }
     if (fel >= 0 && ST.fx.k === "spot") spotOn(g, V, on.map(function (i) { return ST.cast[i]; }), fel);
     on.forEach(function (i, j) {
       var c = ST.cast[i], o = fel >= 0 ? fxCast(ST.fx.k, fel, j) : {}; o.float = P.float;
-      o.sq = (o.sq || 1) * (1 + 0.012 * Math.sin(el * 2.2 + i * 1.7));
+      o.sq = (o.sq || 1) * (1 + 0.012 * Math.sin(el * 2.2 + i * 1.7)); o.rot = (o.rot || 0) + 1.6 * Math.sin(el * 2.6 + i * 1.3);
+      if (c.act) { var ael = (now - c.act.t0) / 1000; if (ael > ACTS[c.act.k].d) c.act = null; else addFx(o, actFx(c.act.k, ael)); }
       if (c.pop) { var u = (now - c.pop) / 350; if (u < 1) o.sq *= 0.6 + 0.4 * u + 0.15 * Math.sin(u * Math.PI); else c.pop = 0; }
-      if (TALK && TALK.who === i) { var tt = (now - TALK.t0) / 1000; if (tt > TALK.dur + 0.1) TALK = null; else { var lv = TALK.env[Math.min(TALK.env.length - 1, Math.floor(tt * 50 * TALK.env.length / Math.max(1, TALK.dur * 50)))] || 0; o.sq *= 1 + 0.08 * lv; o.rot = (o.rot || 0) + 4 * lv * Math.sin(el * 18); } }
+      if (TALK && TALK.who === i) { var tt = (now - TALK.t0) / 1000; if (tt > TALK.dur + 0.1) TALK = null; else { var lv = TALK.env[Math.min(TALK.env.length - 1, Math.floor(tt * 50 * TALK.env.length / Math.max(1, TALK.dur * 50)))] || 0; o.sq *= 1 + 0.08 * lv; o.rot = (o.rot || 0) + 4 * lv * Math.sin(el * 18); o.dy = (o.dy || 0) - 0.016 * lv; } }
       if (ST.hold && ST.hold.who === i) { o.sq *= 1.04; o.rot = (o.rot || 0) + 3 * Math.sin(el * 9); }
-      drawCast(g, V, c, o);
+      drawCast(g, V, c, o); if (o.deco) actDeco(g, V, c, o.deco, el);
     });
     if (fel >= 0 && ST.fx.k !== "spot") fxDraw(g, VW, VH, ST.fx.k, fel);
     if (ST.hold) holdRing(g, V, ST.cast[ST.hold.who], (now - ST.hold.t0) / 1000 / MAXHOLD, ST.hold.rec);
     if (!ST.fx && !ST.hold) { var sp = starPos(); star(g, V.ox + sp.x * V.k, V.oy + sp.y * V.k, 13 + 1.5 * Math.sin(el * 4)); }
-    if (!ST.ev.length && !ST.hold && on.length) hint(g, V, ST.cast[on[0]], el);
+    if (!lines() && !ST.hold && !TALK && on.length && MICASK !== 1 && !G("stsheet").classList.contains("on")) hint(g, V, ST.cast[on[on.length - 1]], el);
   }
   function holdRing(g, V, c, u, rec) {
     var x = V.ox + c.x * V.k, y = V.oy + (c.y - c.s / 2) * V.k, r = Math.max(c.s, c.s * c.ar) * V.k * 0.56;
     g.save(); g.lineWidth = 8; g.strokeStyle = rec ? "rgba(255,59,48,0.28)" : "rgba(255,255,255,0.35)"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
-    g.strokeStyle = rec ? "#ff3b30" : "#fff"; g.lineCap = "round"; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(u, 0, 1)); g.stroke();
-    if (rec) { var lv = clamp(rec.lv * 14, 0, 1), bx = x - 52, by = y - c.s * V.k / 2 - 70; g.fillStyle = "#fff"; g.shadowColor = "rgba(8,17,48,.3)"; g.shadowBlur = 10; g.beginPath(); g.roundRect ? g.roundRect(bx, by, 104, 48, 20) : g.rect(bx, by, 104, 48); g.fill(); g.shadowColor = "transparent"; g.fillStyle = "#ff3b30"; for (var i = 0; i < 6; i++) { var h = 8 + 26 * lv * (0.5 + 0.5 * Math.sin(performance.now() / 90 + i * 1.3)); g.fillRect(bx + 14 + i * 14, by + 24 - h / 2, 7, h); } }
-    g.restore();
+    g.strokeStyle = rec ? "#ff3b30" : "#fff"; g.lineCap = "round"; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(u, 0, 1)); g.stroke(); g.restore();
+    if (rec) recBubble(g, x, y - c.s * V.k / 2 - 70, clamp(rec.lv * 14, 0, 1));
   }
-  function hint(g, V, c, el) {
-    var x = V.ox + c.x * V.k, y = V.oy + (c.y - c.s * 0.45) * V.k, p = (el % 1.6) / 1.6;
-    g.save(); g.strokeStyle = "rgba(255,255,255," + (1 - p) + ")"; g.lineWidth = 4; g.beginPath(); g.arc(x + 8, y + 8, 24 + 30 * p, 0, TAU); g.stroke();
-    g.translate(x - 16, y - 2); g.scale(0.9, 0.9); g.fillStyle = "#fff"; g.strokeStyle = NAVY; g.lineWidth = 3; g.lineJoin = "round";
-    g.beginPath(); g.moveTo(27, 40); g.lineTo(27, 15); g.arc(33, 15, 6, Math.PI, 0); g.lineTo(39, 32); g.lineTo(54, 36); g.quadraticCurveTo(62, 38, 60, 45); g.lineTo(57, 62); g.quadraticCurveTo(55, 68, 50, 68); g.lineTo(36, 68); g.quadraticCurveTo(32, 68, 30, 65); g.lineTo(17, 47); g.quadraticCurveTo(15, 40, 25, 40); g.closePath(); g.fill(); g.stroke();
-    g.restore();
+  function hint(g, V, c, el) {   /* nothing said yet: a hand shows "press on a drawing, keep your finger there, and talk" */
+    var x = V.ox + c.x * V.k, cy = V.oy + (c.y - c.s / 2) * V.k, r = Math.max(c.s, c.s * c.ar) * V.k * 0.56, t = el % 3.0, dn = t > 0.5 && t < 2.3, off = (1 - eio(seg(t, 0, 0.5)) + eio(seg(t, 2.3, 2.7))) * 30;
+    if (dn) {
+      g.save(); g.lineWidth = 7; g.strokeStyle = "rgba(255,255,255,0.4)"; g.beginPath(); g.arc(x, cy, r, 0, TAU); g.stroke();
+      g.strokeStyle = "#fff"; g.lineCap = "round"; g.beginPath(); g.arc(x, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU * 0.4 * (t - 0.5) / 1.8); g.stroke(); g.restore();
+      if (MICASK !== 2) recBubble(g, x, cy - c.s * V.k / 2 - 70, 0.75);
+    }
+    hand(g, x + 6 + off, cy + 12 + off, 1.2, dn, seg(t, 0, 0.3) * (1 - seg(t, 2.4, 2.7)));
   }
 
   /* ------------------------------------------------------------ the curtain: the show played back as a film */
   var FILM = null;   /* {segs, total, file, raf, nodes} */
   function premiere() {
-    if (!ST || !lines() || FILM) return; stopHold(true); micOff(); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; TUNEK = ""; }
+    if (!ST || !lines() || FILM) return; stopHold(true); clearTimeout(WARM); micOff(); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; TUNEK = ""; }
     try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     FILM = { nodes: [] }; G("stfilm").classList.add("on"); G("stfilm").classList.remove("done");
     var g = G("stfcv").getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, FW, FH);
     /* everything the film needs, then it starts */
-    var places = {}; places[ST.s0 ? ST.s0.place : ST.place] = 1; ST.ev.forEach(function (e) { if (e.type === "place") places[e.k] = 1; if (e.type === "sur") places[e.k] = 1; });
+    var places = {}; places[ST.s0 ? ST.s0.place : ST.place] = 1; places[ST.place] = 1; ST.ev.forEach(function (e) { if (e.type === "place") places[e.k] = 1; if (e.type === "sur") places[e.k] = 1; });
     var sn = { drumroll: 1, curtain: 1, applause: 1, scribble: 1, pop: 1, zip: 1 }; Object.keys(places).forEach(function (k) { sn["loop_" + PK[k].tune] = 1; sn[PK[k].snd] = 1; });
+    ST.ev.forEach(function (e) { if (e.type === "act") ACTS[e.k].snds.forEach(function (q) { sn[q[0]] = 1; }); });
     Promise.all([img(BASE + "bg/curtain.jpg?v=" + VER), img(BASE + "end.jpg?v=" + VER)].concat(Object.keys(places).map(photo)).concat(Object.keys(sn).map(snd))).then(function (r) {
       if (!FILM) return; FILM.curtain = r[0]; FILM.end = r[1]; FILM.photos = {}; Object.keys(places).forEach(function (k, i) { FILM.photos[k] = r[2 + i]; });
       compile(); runFilm();
     }).catch(function () { endFilm(); });
   }
   function compile() {
-    var S = ST.s0 ? JSON.parse(JSON.stringify(ST.s0)) : snapshot(), t = 2.9, segs = [], place = S.place;
+    var f = 0; while (f < ST.ev.length && setup(ST.ev[f])) f++;   /* choosing who is in it and where, before the first line, is not part of the show: the curtain opens on it */
+    var S = JSON.parse(JSON.stringify(f > 0 && ST.snaps[f] ? ST.snaps[f] : (ST.s0 || snapshot()))), t = 2.9, segs = [], place = S.place;
     var pos = S.cast.map(function (c) { return { x: c.x, y: c.y, s: c.s, on: c.on }; });
-    ST.ev.forEach(function (e) {
-      var d = e.type === "say" ? e.dur + 0.35 : e.type === "move" ? e.dur + 0.2 : e.type === "place" ? 1.3 : e.type === "sur" ? (FXDUR[PK[e.k].fx] || 3) + 0.2 : 0.8;
+    ST.ev.slice(f).forEach(function (e) {
+      var d = e.type === "say" ? e.dur + 0.35 : e.type === "move" ? e.dur + 0.2 : e.type === "act" ? e.dur + 0.15 : e.type === "place" ? 1.3 : e.type === "sur" ? (FXDUR[PK[e.k].fx] || 3) + 0.2 : 0.8;
       segs.push({ e: e, t0: t, t1: t + d, pos: pos.map(function (p) { return { x: p.x, y: p.y, s: p.s, on: p.on }; }), place: place });
       if (e.path) { var L = e.path[e.path.length - 1]; pos[e.who].x = L[1]; pos[e.who].y = L[2]; pos[e.who].s = L[3]; }
       if (e.type === "join") { pos[e.who] = { x: e.x, y: e.y, s: e.s, on: true }; }
@@ -537,6 +712,7 @@
     if (e.type === "leave") { pos[e.who].leave = lt; }
     if (e.type === "place") { st.from = sg.place; st.place = e.k; st.mix = seg(lt, 0.1, 0.8); }
     if (e.type === "sur") st.fx = { k: PK[e.k].fx, el: lt };
+    if (e.type === "act") st.act = { who: e.who, k: e.k, el: lt };
     return st;
   }
   function runFilm() {
@@ -557,6 +733,7 @@
       if (e.type === "say") { mus.gain.setValueAtTime(0.3, when + s.t0 + Math.max(0, e.at - 0.15)); mus.gain.linearRampToValueAtTime(0.08, when + s.t0 + e.at); mus.gain.setValueAtTime(0.08, when + s.t0 + e.at + e.buf.duration); mus.gain.linearRampToValueAtTime(0.3, when + s.t0 + e.at + e.buf.duration + 0.3);
         var v = a.createBufferSource(); v.buffer = e.buf; v.connect(bus); try { v.start(when + s.t0 + e.at); } catch (x) {} F.nodes.push(v); }
       if (e.type === "sur") { var P = PK[e.k]; one(P.snd, s.t0 + 0.05, P.snd === "applause" ? 0.75 : 0.7); }
+      if (e.type === "act") actSounds(e, function (n, at, gain, rate) { one(n, s.t0 + 0.03 + at, gain, rate); });
       if (e.type === "join") one("pop", s.t0 + 0.05, 0.6);
       if (e.type === "leave") one("zip", s.t0 + 0.05, 0.5);
       if (e.type === "place") one("zip", s.t0 + 0.1, 0.4);
@@ -568,7 +745,7 @@
       var dt = last < 0 ? 0 : clamp(t - last, 0, 0.1); last = t;
       if (t < F.total) drawFilm(g, t, cam, dt);
       else { g.drawImage(F.end, 0, 0, FW, FH); }
-      if (t >= F.total + END) { F.raf = 0; if (F.rec) { var r = F.rec; F.rec = null; r.keep = true; try { r.mr.stop(); } catch (e) {} } G("stfilm").classList.add("done"); return; }
+      if (t >= F.total + END) { F.raf = 0; if (F.rec) { var r = F.rec; F.rec = null; r.keep = true; try { r.mr.stop(); } catch (e) {} } G("stfilm").classList.add("done"); if (ST) ST.done = true; return; }
       F.raf = requestAnimationFrame(tick);
     }
     F.raf = requestAnimationFrame(tick);
@@ -584,28 +761,31 @@
     if (S.from) { drawPhoto(g, V, F.photos[S.from]); drawPhoto(g, V, F.photos[place], eio(S.mix)); } else drawPhoto(g, V, F.photos[place]);
     var fx = S.fx;
     if (fx && fx.k === "spot") fxDraw(g, FW, FH, "spot", fx.el);
-    var list = []; S.pos.forEach(function (p, i) { if (p.on) list.push(i); });
+    var list = []; S.pos.forEach(function (p, i) { if (p.on) list.push(i); }); list.sort(function (a, b) { return S.pos[a].y - S.pos[b].y; });
     if (S.seg && S.seg.e.who != null) { list = list.filter(function (i) { return i !== S.seg.e.who; }); if (S.pos[S.seg.e.who].on) list.push(S.seg.e.who); }
     if (fx && fx.k === "spot") spotOn(g, V, list.map(function (i) { var p = S.pos[i]; return { x: p.x, y: p.y, s: p.s }; }), fx.el);
     list.forEach(function (i, j) {
       var p = S.pos[i], c = ST.cast[i], o = fx ? fxCast(fx.k, fx.el, j) : {}; o.float = (S.from ? PK[S.from] : P).float && P.float;
-      o.sq = (o.sq || 1) * (1 + 0.012 * Math.sin(t * 2.2 + i * 1.7));
+      o.sq = (o.sq || 1) * (1 + 0.012 * Math.sin(t * 2.2 + i * 1.7)); o.rot = (o.rot || 0) + 1.6 * Math.sin(t * 2.6 + i * 1.3);
+      if (S.act && S.act.who === i) addFx(o, actFx(S.act.k, S.act.el));
       if (p.pop != null) { var u = p.pop / 0.4; if (u < 1) { o.sq *= 0.3 + 0.7 * u + 0.2 * Math.sin(u * Math.PI); o.alpha = clamp(u * 2, 0, 1); } }
       if (p.leave != null) { var lu = clamp(p.leave / 0.5, 0, 1); o.dy = (o.dy || 0) + 0.4 * lu * lu; o.alpha = 1 - lu; }
-      if (S.seg && S.seg.e.type === "say" && S.seg.e.who === i) { var e = S.seg.e, lt = S.lt - e.at, idx = Math.floor(lt * 50); if (idx >= 0 && idx < e.env.length) { var lv = e.env[idx]; o.sq *= 1 + 0.08 * lv; o.rot = (o.rot || 0) + 4 * lv * Math.sin(t * 18); } }
+      if (S.seg && S.seg.e.type === "say" && S.seg.e.who === i) { var e = S.seg.e, lt = S.lt - e.at, idx = Math.floor(lt * 50); if (idx >= 0 && idx < e.env.length) { var lv = e.env[idx]; o.sq *= 1 + 0.08 * lv; o.rot = (o.rot || 0) + 4 * lv * Math.sin(t * 18); o.dy = (o.dy || 0) - 0.016 * lv; } }
       if (S.bows != null) { var bu = S.bows; o.rot = (o.rot || 0) - 14 * Math.sin(Math.PI * seg(bu, 0.3 + j * 0.12, 1.2 + j * 0.12)) * (1); o.dy = (o.dy || 0) - 0.05 * Math.abs(Math.sin(Math.PI * seg(bu, 1.3, 2.2) * 2)); }
-      drawCast(g, V, { cv: c.cv, ar: c.ar, x: p.x, y: p.y, s: p.s }, o);
+      drawCast(g, V, { cv: c.cv, ar: c.ar, x: p.x, y: p.y, s: p.s }, o); if (o.deco) actDeco(g, V, { ar: c.ar, x: p.x, y: p.y, s: p.s }, o.deco, t);
     });
     if (fx && fx.k !== "spot") fxDraw(g, FW, FH, fx.k, fx.el);
     /* the curtain opens at the start and closes at the end */
     var open = t < 3 ? eio(seg(t, 1.5, 2.8)) : S.bows != null ? 1 - eio(seg(S.bows, 2.0, 3.0)) : 1;
     if (open < 1) curtain(g, 1 - open);
   }
-  function curtain(g, closed) {
-    var c = FILM.curtain, hw = c.width / 2, dw = FW / 2, off = (1 - closed) * dw * 0.92;
-    g.drawImage(c, 0, 0, hw, c.height, -off, 0, dw, FH); g.drawImage(c, hw, 0, hw, c.height, FW / 2 + off, 0, dw, FH);
-    var sh = g.createLinearGradient(0, 0, 0, 80); sh.addColorStop(0, "rgba(20,0,0,.5)"); sh.addColorStop(1, "rgba(20,0,0,0)"); g.fillStyle = sh; g.fillRect(0, 0, FW, 80);
+  function drapes(g, c, W, H, closed) {
+    if (!c) { var w = W / 2 * (0.08 + 0.92 * closed); g.fillStyle = "#a3161f"; g.fillRect(0, 0, w, H); g.fillRect(W - w, 0, w, H); return; }
+    var hw = c.width / 2, dw = W / 2, off = (1 - closed) * dw * 0.92;
+    g.drawImage(c, 0, 0, hw, c.height, -off, 0, dw, H); g.drawImage(c, hw, 0, hw, c.height, W / 2 + off, 0, dw, H);
+    var sh = g.createLinearGradient(0, 0, 0, H / 16); sh.addColorStop(0, "rgba(20,0,0,.5)"); sh.addColorStop(1, "rgba(20,0,0,0)"); g.fillStyle = sh; g.fillRect(0, 0, W, H / 16);
   }
+  function curtain(g, closed) { drapes(g, FILM.curtain, FW, FH, closed); }
   function record() {
     var F = FILM, cv = G("stfcv"); if (!window.MediaRecorder || !cv.captureStream || !AC) return null;
     var st, ty = "", mr, types = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
@@ -624,13 +804,226 @@
   function quietFilm() { var F = FILM; if (!F) return; (F.nodes || []).forEach(function (n) { try { n.stop(); } catch (e) {} }); F.nodes = []; if (F.raf) cancelAnimationFrame(F.raf); F.raf = 0; if (F.rec) { var r = F.rec; F.rec = null; r.keep = false; try { r.mr.stop(); } catch (e) {} } }
   function endFilm() { quietFilm(); FILM = null; G("stfilm").classList.remove("on", "done"); if (ST && ST.open) tune(); }
 
+  /* ------------------------------------------------------------ the picture guide (the ? button): five moving pictures, no words
+     Each picture is a small copy of the stage with a hand showing one thing: 1 choose drawings (or photograph a new one),
+     2 hold a drawing and talk, 3 tap a drawing for a trick, 4 the star and the places, 5 the curtain. It opens by itself the first time. */
+  var HELP = null, HW = 600, HH = 800, HLEN = [7.2, 6.3, 4.6, 6.8, 7.8], SYNC = {}, P2D = {}, DOO = null;
+  function pic(src) { if (!(src in SYNC)) { SYNC[src] = null; img(src).then(function (i) { SYNC[src] = i; }).catch(function () {}); } return SYNC[src]; }
+  function bgp(k) { return pic(BASE + "bg/" + k + ".jpg?v=" + VER); }
+  function thp(k) { return pic(BASE + "thumb/" + k + ".jpg?v=" + VER); }
+  function p2(d) { return P2D[d] || (P2D[d] = new Path2D(d)); }
+  function rrp(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function keyAt(K, t) { if (t <= K[0][0]) return K[0]; for (var i = 1; i < K.length; i++) if (t < K[i][0]) { var a = K[i - 1], b = K[i], u = eio((t - a[0]) / (b[0] - a[0])), o = [t]; for (var j = 1; j < a.length; j++) o.push(lerp(a[j], b[j], u)); return o; } return K[K.length - 1]; }
+  function hand(g, fx, fy, sc, down, alpha) {   /* a pointing hand; (fx, fy) is the fingertip */
+    if (alpha != null && alpha <= 0.01) return;
+    g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(fx, fy); g.scale(sc * (down ? 0.92 : 1), sc * (down ? 0.92 : 1)); g.translate(-33, -9);
+    g.fillStyle = "#fff"; g.strokeStyle = NAVY; g.lineWidth = 3; g.lineJoin = "round"; g.shadowColor = "rgba(8,17,48,.4)"; g.shadowBlur = 9; g.shadowOffsetY = 3;
+    g.beginPath(); g.moveTo(27, 40); g.lineTo(27, 15); g.arc(33, 15, 6, Math.PI, 0); g.lineTo(39, 32); g.lineTo(54, 36); g.quadraticCurveTo(62, 38, 60, 45); g.lineTo(57, 62); g.quadraticCurveTo(55, 68, 50, 68); g.lineTo(36, 68); g.quadraticCurveTo(32, 68, 30, 65); g.lineTo(17, 47); g.quadraticCurveTo(15, 40, 25, 40); g.closePath();
+    g.fill(); g.shadowColor = "transparent"; g.stroke(); g.restore();
+  }
+  function tapRing(g, x, y, u, col) { if (u <= 0 || u >= 1) return; g.save(); g.strokeStyle = col || "#fff"; g.globalAlpha = 1 - u; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 16 + 40 * u, 0, TAU); g.stroke(); g.restore(); }
+  function recBubble(g, x, y, lv) {   /* the white bubble with red bars: this drawing is listening */
+    g.save(); g.fillStyle = "#fff"; g.shadowColor = "rgba(8,17,48,.3)"; g.shadowBlur = 10; rrp(g, x - 52, y, 104, 48, 20); g.fill(); g.shadowColor = "transparent"; g.fillStyle = "#ff3b30";
+    for (var i = 0; i < 6; i++) { var h = 8 + 26 * lv * (0.5 + 0.5 * Math.sin(performance.now() / 90 + i * 1.3)); g.fillRect(x - 52 + 14 + i * 14, y + 24 - h / 2, 7, h); }
+    g.restore();
+  }
+  function waves(g, x, y, dir, t, col, r0, alpha) {   /* sound coming out */
+    g.save(); g.lineCap = "round";
+    for (var i = 0; i < 3; i++) { var a = (alpha == null ? 1 : alpha) * (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 10 - i * 1.3))); g.globalAlpha = a; g.strokeStyle = "#fff"; g.lineWidth = 11; g.beginPath(); g.arc(x, y, r0 + i * 18, dir - 0.55, dir + 0.55); g.stroke(); g.strokeStyle = col; g.lineWidth = 6; g.stroke(); }
+    g.restore();
+  }
+  function face(g, x, y, r, open, alpha) {   /* a face talking (open: 0 a smile, up to 1 a wide mouth) */
+    if (alpha <= 0.01) return;
+    g.save(); g.globalAlpha = alpha; g.translate(x, y);
+    g.shadowColor = "rgba(8,17,48,.35)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = "#ffd43b"; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.shadowColor = "transparent"; g.strokeStyle = NAVY; g.lineWidth = 3.5; g.stroke();
+    g.fillStyle = NAVY; g.beginPath(); g.arc(-r * 0.24, -r * 0.22, r * 0.09, 0, TAU); g.fill(); g.beginPath(); g.arc(r * 0.4, -r * 0.22, r * 0.09, 0, TAU); g.fill();
+    if (open > 0.2) { g.beginPath(); g.ellipse(r * 0.1, r * 0.34, r * 0.27, r * (0.08 + 0.24 * open), 0, 0, TAU); g.fill(); g.fillStyle = "#e5484d"; g.beginPath(); g.ellipse(r * 0.1, r * (0.36 + 0.14 * open), r * 0.15, r * 0.1 * open, 0, 0, TAU); g.fill(); }
+    else { g.lineCap = "round"; g.beginPath(); g.arc(r * 0.08, r * 0.14, r * 0.42, 0.14 * Math.PI, 0.86 * Math.PI); g.stroke(); }
+    g.restore();
+  }
+  var HPATH = { x: ["M6 6l12 12M18 6L6 18"], undo: ["M4 12a8 8 0 1 0 3-6.2", "M4 4v5h5"], help: ["M8.2 8.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.7-1.8 1.4-1.8 2.9", "M12 19.2v.1"], replay: ["M5 12a7 7 0 1 1 2.2 5.1", "M4 7v5.4h5.4"], share: ["M12 15V4M7.5 8.2L12 3.8l4.5 4.4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"], plus: ["M12 5v14M5 12h14"], tick: ["M5 12l5 5 9-10"], cam: ["M3 8h4l2-3h6l2 3h4v11H3z", "M8.4 13a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0"] };
+  function glyph(g, kind, size, col, lw) { var q = size / 24; g.save(); g.scale(q, q); g.translate(-12, -12); g.strokeStyle = col || NAVY; g.lineWidth = lw || 3; g.lineCap = "round"; g.lineJoin = "round"; HPATH[kind].forEach(function (d) { g.stroke(p2(d)); }); g.restore(); }
+  function hBtn(g, x, y, r, kind, o) {   /* one of the stage's round buttons */
+    o = o || {}; var a = o.alpha == null ? 1 : o.alpha; if (a <= 0.01) return;
+    g.save(); g.translate(x, y); var z = (o.press ? 0.9 : 1) * (o.z == null ? 1 : o.z) * (o.pulse ? 1 + 0.06 * Math.sin(o.pulse * 4.5) : 1); g.scale(z, z); g.globalAlpha = a * (o.dim ? 0.45 : 1);
+    if (o.pulse) { g.fillStyle = "#ffd43b"; g.beginPath(); g.arc(0, 0, r + 6, 0, TAU); g.fill(); }
+    g.shadowColor = "rgba(8,17,48,.32)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = o.fill || (kind === "help" ? "#ffd43b" : "#fff"); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.shadowColor = "transparent";
+    if (kind === "place") { var im = thp(o.k); if (im) { var d = (r - 4) * 2, h = d * im.height / im.width; g.save(); g.beginPath(); g.arc(0, 0, r - 4, 0, TAU); g.clip(); g.drawImage(im, -d / 2, -d / 2 - (h - d) * 0.7, d, h); g.restore(); } }
+    else if (kind === "cur") { var q = r * 1.42 / 60; g.scale(q, q); g.translate(-30, -29); g.fillStyle = "#cfeaff"; g.strokeStyle = NAVY; g.lineWidth = 3; rrp(g, 4, 6, 52, 46, 5); g.fill(); g.stroke(); g.fillStyle = "#e5484d"; g.lineWidth = 2.5; g.fill(p2("M4 6h14q-4 22 0 46H4zM56 6H42q4 22 0 46h14z")); g.stroke(p2("M4 6h14q-4 22 0 46H4zM56 6H42q4 22 0 46h14z")); g.fillStyle = NAVY; g.fill(p2("M25 19l14 10-14 10z")); }
+    else glyph(g, kind, r * 0.98, o.col, 3);
+    g.restore();
+  }
+  function fit(c, s) { return c ? Math.min(s, 0.25 / c.ar) : s; }
+  function idle(el, i) { return { sq: 1 + 0.012 * Math.sin(el * 2.2 + i * 1.7) }; }
+  function popIn(el, i, u) { var o = idle(el, i); if (u < 1) { u = clamp(u, 0, 1); o.sq *= 0.6 + 0.4 * u + 0.15 * Math.sin(u * Math.PI); o.alpha = clamp(u * 3, 0, 1); } return o; }
+  function talkTo(o, t, el) { var lv = Math.abs(Math.sin(t * 13)) * (0.45 + 0.55 * Math.abs(Math.sin(t * 4.1))); o.sq *= 1 + 0.08 * lv; o.rot = (o.rot || 0) + 4 * lv * Math.sin(el * 18); return o; }
+  function hc(g, V, c, x, y, s, o) { if (!c) return; drawCast(g, V, { cv: c.cv, ar: c.ar, x: x, y: y, s: s }, o); }
+  function doodle() {   /* a child's own drawing for the guide: a sun in crayon, on paper and cut out */
+    if (DOO) return DOO;
+    var c = document.createElement("canvas"); c.width = c.height = 280; var g = c.getContext("2d"), i, a;
+    g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#f08a24"; g.lineWidth = 10;
+    for (i = 0; i < 10; i++) { a = i / 10 * TAU + 0.2; g.beginPath(); g.moveTo(140 + Math.cos(a) * (80 + (i % 2) * 4), 140 + Math.sin(a) * (80 + (i % 2) * 4)); g.lineTo(140 + Math.cos(a + 0.06) * (106 + (i % 3) * 5), 140 + Math.sin(a + 0.06) * (106 + (i % 3) * 5)); g.stroke(); }
+    g.fillStyle = "#ffd43b"; g.strokeStyle = "#2b2b2b"; g.lineWidth = 6; g.beginPath(); for (i = 0; i <= 40; i++) { a = i / 40 * TAU; var r = 62 + 2.6 * Math.sin(a * 3 + 1); g.lineTo(140 + Math.cos(a) * r, 140 + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#2b2b2b"; g.beginPath(); g.arc(119, 127, 6.5, 0, TAU); g.fill(); g.beginPath(); g.arc(160, 125, 6.5, 0, TAU); g.fill();
+    g.beginPath(); g.moveTo(113, 152); g.quadraticCurveTo(141, 181, 169, 150); g.stroke();
+    DOO = { raw: c, cut: trim(sticker(c)) }; return DOO;
+  }
+  function hTray(g, tiles) {   /* the tray: {slot, dx, cam | c, on, press, a, z} */
+    g.save(); g.shadowColor = "rgba(8,17,48,.28)"; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = "rgba(255,255,255,.95)"; rrp(g, 26, 664, 548, 112, 30); g.fill(); g.restore();
+    g.save(); rrp(g, 26, 664, 548, 112, 30); g.clip();
+    tiles.forEach(function (T) {
+      if (!T) return; var a = T.a == null ? 1 : T.a; if (a <= 0.01) return;
+      g.save(); g.globalAlpha = a; g.translate(44 + T.slot * 92 + (T.dx || 0) + 40, 720); var z = (T.press ? 0.9 : 1) * (T.z == null ? 1 : T.z); g.scale(z, z);
+      g.fillStyle = T.cam ? "#e0a800" : T.on ? "#2fb344" : "#3d7fc4"; rrp(g, -40, -36, 80, 80, 18); g.fill();
+      g.fillStyle = T.cam ? "#fff3c4" : T.on ? "#dff6e3" : "#e9f4ff"; rrp(g, -40, -40, 80, 80, 18); g.fill();
+      if (T.on) { g.strokeStyle = "#2fb344"; g.lineWidth = 4; rrp(g, -38, -38, 76, 76, 16); g.stroke(); }
+      if (T.cam) { glyph(g, "cam", 46, NAVY, 2.4); g.fillStyle = "#2a8fd8"; g.beginPath(); g.arc(31, -31, 13, 0, TAU); g.fill(); g.save(); g.translate(31, -31); glyph(g, "plus", 17, "#fff", 4); g.restore(); }
+      else if (T.c && T.c.cv) { var cv = T.c.cv, f = 64 / Math.max(cv.width, cv.height); g.drawImage(cv, -cv.width * f / 2, -cv.height * f / 2, cv.width * f, cv.height * f); if (T.on) { g.fillStyle = "#2fb344"; g.beginPath(); g.arc(31, -31, 13, 0, TAU); g.fill(); g.save(); g.translate(31, -31); glyph(g, "tick", 17, "#fff", 4); g.restore(); } }
+      g.restore();
+    });
+    g.restore();
+  }
+  function chrome(g, el, o) {   /* the stage's buttons, as they sit on the real screen */
+    o = o || {};
+    hBtn(g, 56, 58, 27, "x"); hBtn(g, 56, 124, 27, "help");
+    hBtn(g, 540, 62, 35, "cur", { pulse: o.cur ? el : 0, press: o.curPress, dim: !o.lines && !o.cur });
+    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines });
+    if (o.star !== false) star(g, 453, 192, 17 + 2 * Math.sin(el * 4));
+    (o.strip || []).forEach(function (c, i) { if (!c) return; g.save(); g.translate(112 + i * 40, 62); g.fillStyle = "#fff"; g.shadowColor = "rgba(8,17,48,.35)"; g.shadowBlur = 5; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); g.shadowColor = "transparent"; var f = 26 / Math.max(c.cv.width, c.cv.height); g.drawImage(c.cv, -c.cv.width * f / 2, -c.cv.height * f / 2, c.cv.width * f, c.cv.height * f); g.restore(); });
+  }
+  var HSC = [
+    function (g, V, t, el, A, B) {   /* 1: tap a drawing to put it on the stage; the camera adds your own */
+      drawPhoto(g, V, bgp("stage"));
+      var D = doodle(), L = HLEN[0], aOn = t >= 0.9, bOn = t >= 2.1, cOn = t >= 5.15, sl = eio(seg(t, 5.0, 5.35)) * 92;
+      if (aOn) hc(g, V, A, 0.14, 0.77, fit(A, 0.2), popIn(el, 0, (t - 0.9) / 0.35));
+      if (bOn) hc(g, V, B, 0.44, 0.77, fit(B, 0.2), popIn(el, 1, (t - 2.1) / 0.35));
+      if (cOn) hc(g, V, D.cut, 0.29, 0.775, 0.17, popIn(el, 2, (t - 5.15) / 0.35));
+      chrome(g, el, { place: "stage" });
+      hTray(g, [{ slot: 0, cam: 1, press: t > 3.4 && t < 3.58 }, { slot: 1, dx: sl, c: A, on: aOn, press: t > 0.8 && t < 0.98 }, { slot: 2, dx: sl, c: B, on: bOn, press: t > 2.0 && t < 2.18 }, t > 5.0 ? { slot: 1, c: D.cut, on: cOn, a: seg(t, 5.0, 5.3), z: 0.6 + 0.4 * eio(seg(t, 5.0, 5.3)) } : null]);
+      tapRing(g, 176, 720, (t - 0.8) / 0.5, "#2a8fd8"); tapRing(g, 268, 720, (t - 2.0) / 0.5, "#2a8fd8"); tapRing(g, 84, 720, (t - 3.4) / 0.5, "#2a8fd8");
+      if (t > 3.6 && t < 5.15) {   /* the photo: a drawing on paper, a flash, and it joins the show */
+        var u = eio(seg(t, 3.6, 3.95)), out = eio(seg(t, 4.75, 5.15));
+        g.fillStyle = "rgba(8,17,48," + 0.55 * u * (1 - out) + ")"; g.fillRect(0, 0, HW, HH);
+        g.save(); g.translate(lerp(300, V.ox + 0.29 * V.k, out), lerp(350, V.oy + 0.69 * V.k, out)); g.rotate(-0.06 * (1 - out)); var ps = lerp(1, 0.4, out) * (0.6 + 0.4 * u); g.scale(ps, ps); g.globalAlpha = u * (1 - seg(t, 5.0, 5.15));
+        g.shadowColor = "rgba(8,17,48,.4)"; g.shadowBlur = 18; g.shadowOffsetY = 8; g.fillStyle = "#fffef9"; rrp(g, -150, -190, 300, 380, 10); g.fill(); g.shadowColor = "transparent"; g.drawImage(D.raw, -130, -130, 260, 260);
+        if (out <= 0) { g.strokeStyle = "#fff"; g.lineWidth = 7; g.lineCap = "round"; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) { g.beginPath(); g.moveTo(q[0] * 178, q[1] * 178); g.lineTo(q[0] * 178, q[1] * 218); g.moveTo(q[0] * 178, q[1] * 218); g.lineTo(q[0] * 138, q[1] * 218); g.stroke(); }); }
+        g.restore();
+        var fl = t - 4.35; if (fl > 0 && fl < 0.3) { g.fillStyle = "rgba(255,255,255," + (1 - fl / 0.3) + ")"; g.fillRect(0, 0, HW, HH); }
+      }
+      var h = keyAt([[0, 520, 600], [0.7, 176, 724], [1.25, 176, 724], [1.9, 268, 724], [2.5, 268, 724], [3.3, 84, 724], [3.7, 84, 724], [4.2, 480, 640], [L, 480, 640]], t);
+      hand(g, h[1], h[2], 1.35, (t > 0.8 && t < 0.98) || (t > 2.0 && t < 2.18) || (t > 3.4 && t < 3.58), seg(t, 0, 0.2) * (1 - seg(t, 3.75, 4.1)));
+    },
+    function (g, V, t, el, A, B) {   /* 2: press on a drawing, keep your finger there and talk; let go and it says it back in a funny voice */
+      drawPhoto(g, V, bgp("stage"));
+      var s = fit(A, 0.27), x = 0.28 + 0.14 * eio(seg(t, 2.2, 3.2)), y = 0.77, held = t > 0.8 && t < 3.8, talk = t > 4.2 && t < 5.7, o = idle(el, 0);
+      if (held) { o.sq *= 1.04; o.rot = 3 * Math.sin(el * 9); } if (talk) talkTo(o, t, el);
+      hc(g, V, A, x, y, s, o);
+      chrome(g, el, { place: "stage", lines: t > 3.8 });
+      hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B }]);
+      var cx = V.ox + x * V.k, cy = V.oy + (y - s / 2) * V.k, R = Math.max(s, s * (A ? A.ar : 1)) * V.k * 0.56;
+      if (held) {
+        g.save(); g.lineWidth = 9; g.strokeStyle = "rgba(255,59,48,0.28)"; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke(); g.strokeStyle = "#ff3b30"; g.lineCap = "round"; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + TAU * (t - 0.8) / MAXHOLD); g.stroke(); g.restore();
+        if (t > 1.0) recBubble(g, cx, cy - s * V.k / 2 - 62, 0.4 + 0.6 * Math.abs(Math.sin(t * 5)));
+      }
+      var sp = t > 1.0 && t < 3.6, fa = seg(t, 0.6, 0.9) * (1 - seg(t, 5.8, 6.1));
+      face(g, 86, 404, 46, sp ? 0.25 + 0.75 * Math.abs(Math.sin(t * 9)) : 0, fa);
+      if (sp) waves(g, 86, 404, 0, t, NAVY, 64);
+      if (talk) { waves(g, cx + R * 0.62, cy - 8, -0.2, t, "#f0308a", 30); waves(g, cx - R * 0.62, cy - 8, Math.PI + 0.2, t, "#f0308a", 30); }
+      var hx0 = V.ox + 0.28 * V.k + 8, hx1 = V.ox + 0.42 * V.k + 8, hy = cy + 14, h = keyAt([[0, 520, 620], [0.7, hx0, hy], [2.2, hx0, hy], [3.2, hx1, hy], [3.8, hx1, hy], [4.4, 520, 640], [HLEN[1], 520, 640]], t);
+      hand(g, h[1], h[2], 1.35, held, seg(t, 0, 0.2) * (1 - seg(t, 4.0, 4.4)));
+    },
+    function (g, V, t, el, A, B) {   /* 3: tap a drawing and it does a trick, with a sound; every tap is a new one */
+      drawPhoto(g, V, bgp("stage"));
+      var sa = fit(A, 0.22), sb = fit(B, 0.22), oA = idle(el, 0), oB = idle(el, 1), a1 = t - 0.9, b1 = t - 2.9;
+      if (a1 > 0 && a1 < ACTS[0].d) addFx(oA, actFx(0, a1)); if (b1 > 0 && b1 < ACTS[1].d) addFx(oB, actFx(1, b1));
+      hc(g, V, A, 0.17, 0.77, sa, oA); hc(g, V, B, 0.41, 0.77, sb, oB);
+      chrome(g, el, { place: "stage", lines: t > 0.9 });
+      hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B, on: 1 }]);
+      var ax = V.ox + 0.17 * V.k, bx = V.ox + 0.41 * V.k, cy = V.oy + (0.77 - sa / 2) * V.k;
+      tapRing(g, ax, cy, (t - 0.8) / 0.5); tapRing(g, bx, cy, (t - 2.8) / 0.5);
+      if (a1 > 0 && a1 < 0.9) waves(g, ax - sa * V.k * 0.45, cy - sa * V.k * 0.35 + (oA.dy || 0) * V.k, Math.PI + 0.3, t, "#f0308a", 24);
+      if (b1 > 0 && b1 < 1.1) waves(g, bx + sb * V.k * 0.45, cy - sb * V.k * 0.35 + (oB.dy || 0) * V.k, -0.3, t, "#f0308a", 24);
+      var h = keyAt([[0, 520, 620], [0.7, ax + 6, cy + 10], [1.0, ax + 6, cy + 10], [1.5, (ax + bx) / 2, cy + 96], [2.3, (ax + bx) / 2, cy + 96], [2.7, bx + 6, cy + 10], [3.0, bx + 6, cy + 10], [3.5, 520, 640], [HLEN[2], 520, 640]], t);
+      hand(g, h[1], h[2], 1.35, (t > 0.8 && t < 0.95) || (t > 2.8 && t < 2.95), seg(t, 0, 0.2) * (1 - seg(t, 3.2, 3.6)));
+    },
+    function (g, V, t, el, A, B) {   /* 4: the star is a surprise; the round picture changes the place */
+      var mix = eio(seg(t, 5.45, 5.95)), fel = t - 0.9, fxOn = fel > 0 && fel < 3, oA = idle(el, 0), oB = idle(el, 1), keys = ["party", "snow", "space", "jungle", "beach", "castle"];
+      drawPhoto(g, V, bgp("party")); if (mix > 0) drawPhoto(g, V, bgp("beach"), mix);
+      if (fxOn) { [oA, oB].forEach(function (o, i) { var f = fxCast("confetti", fel, i); o.dy = f.dy || 0; o.sq *= f.sq || 1; }); }
+      hc(g, V, A, 0.17, 0.77, fit(A, 0.22), oA); hc(g, V, B, 0.41, 0.77, fit(B, 0.22), oB);
+      if (fxOn) fxDraw(g, HW, HH, "confetti", fel);
+      chrome(g, el, { place: mix > 0.5 ? "beach" : "party", star: !fxOn, plPress: t > 4.0 && t < 4.18, lines: 1 });
+      hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B, on: 1 }]);
+      tapRing(g, 453, 192, (t - 0.8) / 0.5, "#f5b301"); tapRing(g, 62, 606, (t - 4.0) / 0.5);
+      var sh = eio(seg(t, 4.2, 4.45)) * (1 - eio(seg(t, 5.35, 5.55)));
+      if (sh > 0.01) {   /* the sheet of places */
+        g.save(); g.globalAlpha = sh; g.translate(300, 351); g.scale(0.9 + 0.1 * sh, 0.9 + 0.1 * sh); g.translate(-300, -351);
+        g.shadowColor = "rgba(8,17,48,.4)"; g.shadowBlur = 20; g.shadowOffsetY = 8; g.fillStyle = "#fdf3d7"; rrp(g, 78, 96, 444, 510, 26); g.fill(); g.shadowColor = "transparent";
+        keys.forEach(function (k, i) {
+          var tx = 96 + (i % 3) * 140, ty = 117 + Math.floor(i / 3) * 240, im = thp(k);
+          g.save(); rrp(g, tx, ty, 128, 228, 12); g.fillStyle = "#ddd"; g.fill(); g.clip(); if (im) g.drawImage(im, tx, ty, 128, 228); g.restore();
+          if ((t < 5.1 && k === "party") || (t >= 5.1 && k === "beach")) { g.strokeStyle = "#2a8fd8"; g.lineWidth = 6; rrp(g, tx - 3, ty - 3, 134, 234, 14); g.stroke(); }
+        });
+        g.restore();
+        tapRing(g, 300, 471, (t - 5.1) / 0.5);
+      }
+      var h = keyAt([[0, 520, 600], [0.7, 453, 196], [1.4, 453, 196], [2.2, 500, 380], [3.2, 500, 380], [3.9, 62, 610], [4.4, 62, 610], [5.0, 300, 475], [5.4, 300, 475], [6.0, 520, 640], [HLEN[3], 520, 640]], t);
+      hand(g, h[1], h[2], 1.35, (t > 0.8 && t < 0.98) || (t > 4.0 && t < 4.18) || (t > 5.1 && t < 5.28), seg(t, 0, 0.2) * (1 - seg(t, 1.6, 2.0) + seg(t, 3.2, 3.5)) * (1 - seg(t, 5.6, 6.0)));
+    },
+    function (g, V, t, el, A, B) {   /* 5: the curtain plays the show back as a film, to watch again or share */
+      var sa = fit(A, 0.22), sb = fit(B, 0.22), oA = idle(el, 0), oB = idle(el, 1);
+      if (t < 1.25) {
+        drawPhoto(g, V, bgp("stage")); hc(g, V, A, 0.17, 0.77, sa, oA); hc(g, V, B, 0.41, 0.77, sb, oB);
+        chrome(g, el, { place: "stage", cur: 1, curPress: t > 0.8 && t < 0.98, lines: 1, strip: [A, B, A] });
+        hTray(g, [{ slot: 0, cam: 1 }, { slot: 1, c: A, on: 1 }, { slot: 2, c: B, on: 1 }]);
+        tapRing(g, 540, 62, (t - 0.8) / 0.45);
+        var h = keyAt([[0, 520, 600], [0.7, 540, 68], [1.25, 540, 68]], t); hand(g, h[1], h[2], 1.35, t > 0.8 && t < 0.98, seg(t, 0, 0.2));
+        var fd = seg(t, 1.05, 1.25); if (fd > 0) { g.fillStyle = "rgba(0,0,0," + fd + ")"; g.fillRect(0, 0, HW, HH); }
+        return;
+      }
+      var ta = t > 3.0 && t < 4.0, tb = t > 4.15 && t < 5.15, bow = Math.sin(Math.PI * seg(t, 5.3, 5.95));
+      var zk = keyAt([[1.25, 1, 0.17], [2.9, 1, 0.17], [3.25, 1.2, 0.17], [3.95, 1.2, 0.17], [4.3, 1.2, 0.41], [5.1, 1.2, 0.41], [5.4, 1, 0.41], [HLEN[4], 1, 0.41]], t), fx = V.ox + zk[2] * V.k, fy = V.oy + 0.66 * V.k;
+      g.save(); g.translate(fx, fy); g.scale(zk[1], zk[1]); g.translate(-fx, -fy);
+      drawPhoto(g, V, bgp("stage"));
+      if (ta) talkTo(oA, t, el); if (tb) talkTo(oB, t, el); oA.rot = (oA.rot || 0) + 12 * bow; oB.rot = (oB.rot || 0) - 12 * bow;
+      hc(g, V, A, 0.17, 0.77, sa, oA); hc(g, V, B, 0.41, 0.77, sb, oB);
+      if (ta) waves(g, V.ox + 0.17 * V.k - sa * V.k * 0.42, V.oy + (0.77 - sa * 0.62) * V.k, Math.PI + 0.25, t, "#f0308a", 26);
+      if (tb) waves(g, V.ox + 0.41 * V.k + sb * V.k * 0.42, V.oy + (0.77 - sb * 0.62) * V.k, -0.25, t, "#f0308a", 26);
+      g.restore();
+      var closed = t < 1.9 ? 1 : t < 2.8 ? 1 - eio(seg(t, 1.9, 2.8)) : eio(seg(t, 5.95, 6.55));
+      if (closed > 0) drapes(g, pic(BASE + "bg/curtain.jpg?v=" + VER), HW, HH, closed);
+      var fi = 1 - seg(t, 1.25, 1.45); if (fi > 0) { g.fillStyle = "rgba(0,0,0," + fi + ")"; g.fillRect(0, 0, HW, HH); }
+      var e = seg(t, 6.55, 6.85);   /* then: watch again, share, or a new show */
+      if (e > 0) { var z = 0.6 + 0.4 * e + 0.12 * Math.sin(e * Math.PI); hBtn(g, 176, 694, 36, "replay", { alpha: e, z: z }); hBtn(g, 300, 686, 50, "share", { alpha: e, z: z, fill: "#2fb344", col: "#fff" }); hBtn(g, 424, 694, 36, "plus", { alpha: e, z: z }); }
+    }
+  ];
+  function helpDraw(fn, ft) {
+    var cv = G("sthcv"), g = cv.getContext("2d"), n = fn == null ? HELP.n : fn, el = performance.now() / 1000, t = ft == null ? ((performance.now() - HELP.t0) / 1000) % HLEN[n] : ft, c = HELP ? HELP.c : helpCast();
+    g.setTransform(cv.width / HW, 0, 0, cv.height / HH, 0, 0); g.fillStyle = NAVY; g.fillRect(0, 0, HW, HH);
+    HSC[n](g, frameView(HW, HH, null), t, el, c[0], c[1]);
+  }
+  function helpCast() { var c = order().map(function (i) { return ST.cast[i]; }); return [c[0] || null, c[1] || null]; }
+  function helpDots() { var d = G("sthdots").children; for (var i = 0; i < d.length; i++) d[i].classList.toggle("on", i === HELP.n); G("sthnext").innerHTML = HELP.n === HLEN.length - 1 ? ICON.tick : ICON.next; G("sthnext").setAttribute("aria-label", HELP.n === HLEN.length - 1 ? "Done" : "Next"); }
+  function openHelp() {
+    if (!ST || FILM || HELP) return; stopHold(true); clearTimeout(WARM); micOff();
+    HELP = { n: 0, t0: performance.now(), raf: 0, c: helpCast() };
+    ["stage", "party", "beach", "curtain"].forEach(bgp); ["party", "snow", "space", "jungle", "beach", "castle", "stage"].forEach(thp);
+    G("sthelp").classList.add("on"); helpDots();
+    (function f() { if (!HELP) return; HELP.raf = requestAnimationFrame(f); helpDraw(); })();
+  }
+  function closeHelp() { if (!HELP) return; cancelAnimationFrame(HELP.raf); HELP = null; G("sthelp").classList.remove("on"); try { localStorage.setItem("sbst-help", "1"); } catch (e) {} }
+  function helpGo(n) { if (!HELP) return; if (n >= HLEN.length) { closeHelp(); fire("pop", 0.4); return; } HELP.n = clamp(n, 0, HLEN.length - 1); HELP.t0 = performance.now(); helpDots(); fire("pop", 0.3); }
+
   /* ------------------------------------------------------------ the way in (7 Dec 2026: the only Studio; the old Show modes and My shows are no longer reached)
      The clapperboard on the home screen and the "make a show with it" button on a finished drawing both open this stage.
      step-by.com/draw/?studio opens it straight away. */
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("#showtile,#mkshow"); if (!b) return;
-    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); open({});
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    var key = null; if (b.id === "mkshow") { try { key = (typeof V !== "undefined" && V && V.p && V.p.key) || null; } catch (x) { key = null; } }   /* from a finished drawing: that drawing starts on the stage */
+    open({ key: key });
   }, true);
   if (/[?&]studio\b/.test(location.search)) { var go = function () { setTimeout(function () { open({}); }, 600); }; if (document.readyState === "complete") go(); else window.addEventListener("load", go); }
-  window.__studio = { open: open, close: close, _st: function () { return ST; }, _film: function () { return FILM; }, _pitch: pitchShift, _places: PL };
+  document.addEventListener("visibilitychange", function () { if (document.hidden && ST && ST.open) { stopHold(true); clearTimeout(WARM); micOff(); } });
+  window.__studio = { open: open, close: close, help: openHelp, _st: function () { return ST; }, _film: function () { return FILM; }, _pitch: pitchShift, _places: PL, _help: function () { return HELP; }, _hf: function (n, t) { helpDraw(n, t); }, _mic: function () { return MICASK; }, _micOpen: function () { return !!MIC; } };
 })();
