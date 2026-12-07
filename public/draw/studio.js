@@ -1,4 +1,4 @@
-/* 7 Dec 2026: Studio (the clapperboard), one stage. Test version, only on a hidden link (step-by.com/draw/?studio).
+/* 7 Dec 2026: Studio (the clapperboard), one stage. Live for everyone from 7 Dec 14:30 (was on a test link first).
    The child's photographed drawings are the cast (up to 4 on stage). Hold a drawing and talk: the voice is recorded while the
    finger slides it, then it plays straight back in a funny voice (smaller drawings squeakier, bigger ones deeper; pinch to
    resize). Hold without talking and it just moves there. 36 real places (the Make it move photos plus six new ones), each with
@@ -624,12 +624,13 @@
   function quietFilm() { var F = FILM; if (!F) return; (F.nodes || []).forEach(function (n) { try { n.stop(); } catch (e) {} }); F.nodes = []; if (F.raf) cancelAnimationFrame(F.raf); F.raf = 0; if (F.rec) { var r = F.rec; F.rec = null; r.keep = false; try { r.mr.stop(); } catch (e) {} } }
   function endFilm() { quietFilm(); FILM = null; G("stfilm").classList.remove("on", "done"); if (ST && ST.open) tune(); }
 
-  /* ------------------------------------------------------------ the hidden test link: step-by.com/draw/?studio */
-  var TEST = /[?&]studio\b/.test(location.search);
-  try { if (TEST) sessionStorage.setItem("sbstudio", "1"); else TEST = sessionStorage.getItem("sbstudio") === "1"; } catch (e) {}
-  if (TEST) {
-    document.addEventListener("click", function (e) { var b = e.target && e.target.closest && e.target.closest("#showtile"); if (!b) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); open({}); }, true);
-    if (/[?&]studio\b/.test(location.search)) { var go = function () { setTimeout(function () { open({}); }, 600); }; if (document.readyState === "complete") go(); else window.addEventListener("load", go); }
-  }
+  /* ------------------------------------------------------------ the way in (7 Dec 2026: the only Studio; the old Show modes and My shows are no longer reached)
+     The clapperboard on the home screen and the "make a show with it" button on a finished drawing both open this stage.
+     step-by.com/draw/?studio opens it straight away. */
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("#showtile,#mkshow"); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); open({});
+  }, true);
+  if (/[?&]studio\b/.test(location.search)) { var go = function () { setTimeout(function () { open({}); }, 600); }; if (document.readyState === "complete") go(); else window.addEventListener("load", go); }
   window.__studio = { open: open, close: close, _st: function () { return ST; }, _film: function () { return FILM; }, _pitch: pitchShift, _places: PL };
 })();
