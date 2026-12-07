@@ -336,6 +336,8 @@
     "#stcur.go{box-shadow:0 0 0 5px #ffd43b,0 4px 0 rgba(8,17,48,.28),0 6px 14px rgba(8,17,48,.25);animation:stpulse 1.4s infinite}@keyframes stpulse{50%{transform:scale(1.07)}}" +
     "#stpl{left:max(14px,env(safe-area-inset-left));bottom:calc(122px + env(safe-area-inset-bottom));width:62px!important;height:62px!important;border:4px solid #fff!important;background-size:cover!important;background-position:center 70%!important}" +
     "#stun{right:max(14px,env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom))}" +
+    "#sbst #stvo{right:max(14px,env(safe-area-inset-right));bottom:calc(258px + env(safe-area-inset-bottom));background:#fff center/84% no-repeat}" +
+    "#stvsg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#stvsg button{aspect-ratio:1;border-radius:50%;border:0;background:#f1f4f9 center/80% no-repeat;padding:0}#stvsg button.sel{box-shadow:0 0 0 4px #2fb344;background-color:#dff6e3}" +
     "#stbl{left:max(18px,calc(env(safe-area-inset-left) + 4px));bottom:calc(196px + env(safe-area-inset-bottom))}#sbst #stbl svg{width:30px;height:30px}" +
     "#ststrip{position:absolute;left:82px;right:12px;top:calc(max(14px,calc(env(safe-area-inset-top) + 8px)) + 70px);height:72px;display:flex;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:0 6px;scrollbar-width:none}#ststrip::-webkit-scrollbar{display:none}" +
     "#ststrip .sbc{position:relative;flex:none;width:52px;height:58px;border-radius:14px;border:0;padding:0;background:#fff center 42%/72% no-repeat;box-shadow:0 3px 0 rgba(8,17,48,.25),0 4px 10px rgba(8,17,48,.22)}#ststrip .sbc.pl{background-size:cover}#ststrip .sbc.cur{box-shadow:0 0 0 4px #2a8fd8,0 4px 10px rgba(8,17,48,.22)}" +
@@ -343,7 +345,7 @@
     "#ststrip .sbc i{position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:50%;background:#fff center/88% no-repeat;box-shadow:0 1px 3px rgba(8,17,48,.45)}#ststrip .sbc.nw{animation:stin .45s}@keyframes stin{0%{transform:scale(.3)}70%{transform:scale(1.12)}100%{transform:scale(1)}}" +
     "#ststrip .sbe{flex:none;width:52px;height:58px;border-radius:14px;border:3px dashed rgba(255,255,255,.9);box-sizing:border-box;background:rgba(8,17,48,.14)}" +
     "#stcsbg{position:absolute;inset:0;z-index:4;display:none}#stcsbg.on{display:block}" +
-    "#stcs,#stms{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;background:#fff;border-radius:26px;box-shadow:0 6px 0 rgba(8,17,48,.22),0 10px 24px rgba(8,17,48,.3);padding:14px;display:none;box-sizing:border-box}#stcs.on,#stms.on{display:block;animation:stup .22s ease-out}@keyframes stup{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}" +
+    "#stcs,#stms,#stvs{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;background:#fff;border-radius:26px;box-shadow:0 6px 0 rgba(8,17,48,.22),0 10px 24px rgba(8,17,48,.3);padding:14px;display:none;box-sizing:border-box}#stcs.on,#stms.on,#stvs.on{display:block;animation:stup .22s ease-out}@keyframes stup{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}" +
     "#sbst .r1{display:flex;align-items:center;gap:14px;margin-bottom:12px}#stcsf{width:64px;height:64px;border-radius:16px;background:#e9f4ff center/80% no-repeat;flex:none}" +
     "#sbst #stcsp{position:static;width:64px;height:64px;background:#2fb344;color:#fff;flex:none}#sbst #stcsp svg{width:32px;height:32px}#sbst .shx{position:static;margin-left:auto;width:46px;height:46px;flex:none}" +
     "#stcsv{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#stcsv button{aspect-ratio:1;border-radius:50%;border:0;background:#f1f4f9 center/80% no-repeat;padding:0}#stcsv button.sel{box-shadow:0 0 0 4px #2fb344;background-color:#dff6e3}" +
@@ -406,9 +408,10 @@
     w.innerHTML = '<canvas class="stc" id="stcv"></canvas><div id="ststrip"></div>' +
       '<button class="rb" id="stx" aria-label="Close">' + ICON.x + '</button><button class="rb" id="stcur" aria-label="Play the show">' + ICON.cur + '</button>' +
       '<button class="rb" id="stpl" aria-label="Places"></button><button class="rb" id="stun" aria-label="Undo">' + ICON.undo + '</button>' +
-      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><button class="rb" id="stbl" aria-label="Start blank">' + ICON.blank + '</button><div id="sttray"></div><div id="stcsbg"></div>' +
+      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><button class="rb" id="stbl" aria-label="Start blank">' + ICON.blank + '</button><button class="rb" id="stvo" aria-label="Voices"></button><div id="sttray"></div><div id="stcsbg"></div>' +
       '<div id="stcs"><div class="r1"><div id="stcsf"></div><button class="rb" id="stcsp" aria-label="Play it">' + ICON.play + '</button><button class="rb shx" id="stcsx" aria-label="Close">' + ICON.x + '</button></div><div id="stcsv"></div></div>' +
       '<div id="stms"><div class="r1"><span style="font-size:34px;font-family:Apple Color Emoji,Noto Color Emoji,sans-serif">\ud83c\udfb5</span><button class="rb shx" id="stmsx" aria-label="Close">' + ICON.x + '</button></div><div id="stmsg"></div></div>' +
+      '<div id="stvs"><div class="r1">' + ICON.mic + '<button class="rb shx" id="stvsx" aria-label="Close">' + ICON.x + '</button></div><div id="stvsg"></div></div>' +
       '<div id="stsheet"><button class="rb" id="stsback" aria-label="Back">' + ICON.back + '</button><div id="stgrid"></div></div>' +
       '<div id="stcard"><div>' + ICON.mic + '<b>Grown-ups</b><p id="stcardp">The Studio records voices for the show. They stay on this device and are never uploaded.</p><div class="row"><button class="no" id="stno">Not now</button><button class="yes" id="styes">Allow</button></div></div></div>' +
       '<div id="stfilm"><canvas id="stfcv" width="' + FW + '" height="' + FH + '"></canvas><button class="rb" id="stfx" aria-label="Back to the stage">' + ICON.x + '</button><div id="stend"><button class="rb" id="stagain" aria-label="Watch again">' + ICON.replay + '</button><button class="rb stbig" id="stshare" aria-label="Share my show">' + ICON.share + '</button><button class="rb" id="stnew" aria-label="New show">' + ICON.plus + '</button></div></div>' +
@@ -421,7 +424,8 @@
     G("stnew").onclick = function () { endFilm(); reset(); };
     G("sthb").onclick = openHelp; G("sthx").onclick = closeHelp; G("sthnext").onclick = function () { if (HELP) helpGo(HELP.n + 1); }; G("sthcv").onclick = function () { if (HELP) helpGo(HELP.n + 1); };
     [].forEach.call(G("sthdots").children, function (d, i) { d.onclick = function () { helpGo(i); }; });
-    G("stcsbg").onclick = closeSheets; G("stcsx").onclick = closeSheets; G("stmsx").onclick = closeSheets; G("stmu").onclick = openMusic; G("stbl").onclick = blank;
+    G("stcsbg").onclick = closeSheets; G("stcsx").onclick = closeSheets; G("stmsx").onclick = closeSheets; G("stmu").onclick = openMusic; G("stbl").onclick = blank; G("stvo").onclick = openVoices; G("stvsx").onclick = closeSheets;
+    VO.forEach(function (k) { var b = document.createElement("button"); b.setAttribute("data-v", k); b.setAttribute("aria-label", "Voice " + k); b.style.backgroundImage = 'url("' + BADGE[k] + '")'; b.onclick = function () { pickVoice(k); }; G("stvsg").appendChild(b); });
     G("stcsp").onclick = function () { var e = ST && ST.ev[CARD]; if (e) playEv(e); };
     VO.forEach(function (k) { var b = document.createElement("button"); b.setAttribute("data-v", k); b.setAttribute("aria-label", "Voice " + k); b.style.backgroundImage = 'url("' + BADGE[k] + '")'; b.onclick = function () { setVoice(k); }; G("stcsv").appendChild(b); });
     TUNES.forEach(function (q) { var b = document.createElement("button"); b.setAttribute("data-t", q[0]); b.setAttribute("aria-label", q[0] ? "Music " + q[0] : "No music"); b.textContent = q[1]; b.onclick = function () { pickTune(q[0]); }; G("stmsg").appendChild(b); });
@@ -443,7 +447,7 @@
     opt = opt || {}; build(); actx(); size(); if (!MIC && !MICP) sess("playback");
     var w = G("sbst"); w.classList.remove("off");
     if (ST && (ST.done || !lines())) ST = null;   /* a finished show, or one not begun: start again with the newest drawings */
-    var fresh = !ST; if (fresh) ST = { mus: MUSPICK, cast: [], place: "stage", ev: [], snaps: [], fx: null, hold: null, s0: null, k: opt.key || null };
+    var fresh = !ST; if (fresh) ST = { mus: MUSPICK, vo: VOPICK, cast: [], place: "stage", ev: [], snaps: [], fx: null, hold: null, s0: null, k: opt.key || null };
     ST.open = true;
     var want = opt.key || null, K = window.__mimKit, def = want && K && K.films && K.films[want], mine = ST;
     if (fresh && def && PK[def.bg]) ST.place = def.bg;
@@ -496,7 +500,7 @@
     closeHelp(); stopHold(true); clearTimeout(WARM); micOff(); sess("auto"); if (TUNE) { TUNE.then(function (t) { t.stop(); }); TUNE = null; }
     var w = G("sbst"); if (w) w.classList.add("off"); if (ST) ST.open = false; if (RAF) cancelAnimationFrame(RAF); RAF = 0;
   }
-  var TUNE = null, TUNEK = "", MUSG = null, MUSV = 0.22, MUSPICK = "";
+  var TUNE = null, TUNEK = "", MUSG = null, MUSV = 0.22, MUSPICK = "", VOPICK = "";
   var TUNES = [["", "\ud83d\udd07"], ["showtime", "\u2b50"], ["party", "\ud83c\udf88"], ["bouncy1", "\ud83d\udc38"], ["bouncy2", "\ud83c\udfc0"], ["bouncy3", "\ud83c\udfaa"], ["sunshine", "\u2600\ufe0f"], ["floaty", "\u2601\ufe0f"], ["sneaky", "\ud83d\udc40"], ["lullaby", "\ud83c\udf19"], ["fairytale", "\ud83d\udc51"], ["race", "\ud83c\udfc1"], ["sea", "\ud83c\udf0a"], ["snowy", "\u2744\ufe0f"], ["rainy", "\u2614"]];
   function tune() {   /* background music: none unless the child picks one with the music button */
     var a = actx(); if (!a || !ST) return; var k = ST.mus || "";
@@ -506,6 +510,11 @@
     var b = G("stmu"); if (b) b.classList.toggle("on", !!k);
   }
   function openMusic() { if (!ST || FILM) return; closeSheets(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === (ST.mus || "")); }); G("stms").classList.add("on"); G("stcsbg").classList.add("on"); }
+  function voiceNow() { return (ST && ST.vo) || "funny"; }
+  function openVoices() { if (!ST || FILM || ST.hold) return; closeSheets(); [].forEach.call(G("stvsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-v") === voiceNow()); }); G("stvs").classList.add("on"); G("stcsbg").classList.add("on"); }
+  function pickVoice(k) {   /* the voice button: every drawing talks in this voice from now on (a line already said is changed from its card) */
+    ST.vo = VOPICK = k; ST.cast.forEach(function (c) { c.vo = null; }); [].forEach.call(G("stvsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-v") === k); }); paintButtons(); fire("pop", 0.4); setTimeout(closeSheets, 260);
+  }
   function pickTune(k) { ST.mus = MUSPICK = k; tune(); paintButtons(); [].forEach.call(G("stmsg").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === k); }); fire("pop", 0.35); }
   function musicTo(v) { if (MUSG && AC) { MUSG.gain.cancelScheduledValues(AC.currentTime); MUSG.gain.setTargetAtTime(v, AC.currentTime, 0.08); } }
 
@@ -564,8 +573,8 @@
     [].forEach.call(G("stcsv").children, function (b) { b.classList.toggle("sel", b.getAttribute("data-v") === k); });
     paintStrip(); say(e);
   }
-  function closeSheets() { var had = CARD >= 0; CARD = -1; ["stcs", "stms", "stcsbg"].forEach(function (id) { var x = G(id); if (x) x.classList.remove("on"); }); if (had) paintStrip(); }
-  function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length && !ST.was); G("stbl").classList.toggle("dim", isBlank()); var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
+  function closeSheets() { var had = CARD >= 0; CARD = -1; ["stcs", "stms", "stvs", "stcsbg"].forEach(function (id) { var x = G(id); if (x) x.classList.remove("on"); }); if (had) paintStrip(); }
+  function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length && !ST.was); G("stbl").classList.toggle("dim", isBlank()); G("stvo").style.backgroundImage = 'url("' + BADGE[voiceNow()] + '")'; var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
 
   /* ------------------------------------------------------------ tricks: a tap makes a drawing do one, with its sound; each tap is the next trick */
   var ACTS = [
@@ -648,7 +657,7 @@
     if (full) return;
     if (voice) {
       var n = 0; R.ch.forEach(function (x) { n += x.length; }); var x = new Float32Array(n), o = 0; R.ch.forEach(function (q) { x.set(q, o); o += q.length; });
-      var ev = { type: "say", who: H.who, path: H.path, raw: x, sr: R.sr, vo: c.vo || "funny", pf: voiceFor(c), at: R.at, t: t }; applyVoice(ev);
+      var ev = { type: "say", who: H.who, path: H.path, raw: x, sr: R.sr, vo: c.vo || voiceNow(), pf: voiceFor(c), at: R.at, t: t }; applyVoice(ev);
       ST.snaps.push(H.snap); push(ev); say(ev);
     } else if (H.moved) { ST.snaps.push(H.snap); push({ type: "move", who: H.who, path: H.path, dur: t }); }
     else { restore(H.snap); act(H.who, H.snap); }   /* a tap: a trick */
@@ -932,6 +941,7 @@
     g.shadowColor = "rgba(8,17,48,.32)"; g.shadowBlur = 10; g.shadowOffsetY = 4; g.fillStyle = o.fill || (kind === "help" ? "#ffd43b" : "#fff"); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.shadowColor = "transparent";
     if (kind === "place") { var im = thp(o.k); if (im) { var d = (r - 4) * 2, h = d * im.height / im.width; g.save(); g.beginPath(); g.arc(0, 0, r - 4, 0, TAU); g.clip(); g.drawImage(im, -d / 2, -d / 2 - (h - d) * 0.7, d, h); g.restore(); } }
     else if (kind === "cur") { var q = r * 1.42 / 60; g.scale(q, q); g.translate(-30, -29); g.fillStyle = "#cfeaff"; g.strokeStyle = NAVY; g.lineWidth = 3; rrp(g, 4, 6, 52, 46, 5); g.fill(); g.stroke(); g.fillStyle = "#e5484d"; g.lineWidth = 2.5; g.fill(p2("M4 6h14q-4 22 0 46H4zM56 6H42q4 22 0 46h14z")); g.stroke(p2("M4 6h14q-4 22 0 46H4zM56 6H42q4 22 0 46h14z")); g.fillStyle = NAVY; g.fill(p2("M25 19l14 10-14 10z")); }
+    else if (kind === "voice") { var bi = pic(BADGE[o.k || "funny"]); if (bi) g.drawImage(bi, -r * 0.84, -r * 0.84, r * 1.68, r * 1.68); }
     else glyph(g, kind, r * 0.98, o.col, 3);
     g.restore();
   }
@@ -969,7 +979,7 @@
     o = o || {};
     hBtn(g, 56, 58, 27, "x"); hBtn(g, 56, 124, 27, "help");
     hBtn(g, 540, 62, 35, "cur", { pulse: o.cur ? el : 0, press: o.curPress, dim: !o.lines && !o.cur });
-    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines }); hBtn(g, 544, 546, 27, "note"); hBtn(g, 60, 536, 27, "blank");
+    hBtn(g, 62, 606, 32, "place", { k: o.place || "stage", press: o.plPress }); hBtn(g, 544, 610, 27, "undo", { dim: !o.lines }); hBtn(g, 544, 546, 27, "note"); hBtn(g, 60, 536, 27, "blank"); hBtn(g, 544, 482, 27, "voice");
     hCards(g, o.cards || []);
     if (o.star !== false) star(g, 453, 192, 17 + 2 * Math.sin(el * 4));
   }
