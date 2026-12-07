@@ -64,10 +64,10 @@ function loadBooks(){return Promise.all([getAll('stepby-makes','m'),getAll('step
  var T=titleMap(),S=stars(),books=[],every=[];
  ORDER.forEach(function(set){sets().forEach(function(cat){cat.cols.forEach(function(c){if(c.set!==set)return;var h=c.has||{},items=[];
   SLOTS[set].forEach(function(s){var k=h[s],L=k&&by[k];if(!L||!L.length)return;var pick=0;for(var i=0;i<L.length;i++)if(L[i].id===S[k])pick=i;
-   items.push({slot:s,key:k,title:T[k]||'',photos:L,pick:pick})});
+   items.push({slot:s,key:k,title:T[k]||'',photos:L,pick:pick,sec:c.n,secd:cat.d})});
   books.push({id:c.id,n:c.n,set:set,cv:c.cv,pd:cat.d,kind:String(c.id).split('-')[0],items:items});
   items.forEach(function(it){every.push(it)})})})});
- old.forEach(function(o){every.push({slot:'',key:'',title:'',photos:[o],pick:0})});
+ old.forEach(function(o){every.push({slot:'',key:'',title:'',photos:[o],pick:0,sec:'Other drawings',secd:NAVY})});
  var nums=[];books.forEach(function(b){if(b.set==='09')b.items.forEach(function(it){nums.push(it)})});
  books.push({id:'own',n:'Pick my own',title:'Drawings',set:'',cv:'',pd:NAVY,kind:'own',items:every,wide:'own',off:true});
  books.push({id:'all',n:'All my drawings',title:'Drawings',set:'',cv:'',pd:NAVY,kind:'all',items:every,wide:'all'});
@@ -81,7 +81,7 @@ function cleanTitle(s){return String(s||'').replace(/\s+/g,' ').replace(/^\s+/,'
 function newBook(b){var m=memory(),n=0,ck=KIND.id+':'+b.id,t=KIND.id==='print'?'My Family':(b.title||b.n);
  return{id:b.id,title:t,deftitle:t,label:b.n,wide:b.wide||'',set:b.set,cv:b.cv,pd:b.pd,kind:b.kind,name:cleanName(m.name||''),
   col:(m.col&&(m.col[ck]||(KIND.id==='book'&&m.col[b.id])))||(KIND.id==='print'?CREAM:KIND.id==='poster'?'#FFC531':DEFCOL[b.kind]||COLS[0].c),cover:null,
-  items:b.items.map(function(it){var on=!b.off&&n<KIND.max;if(on)n++;return{slot:it.slot,key:it.key,title:it.title,photos:it.photos,pick:it.pick,on:on}})}}
+  items:b.items.map(function(it){var on=!b.off&&n<KIND.max;if(on)n++;return{slot:it.slot,key:it.key,title:it.title,photos:it.photos,pick:it.pick,on:on,sec:it.sec,secd:it.secd}})}}
 /* the print keeps the drawings in the order they were tapped (a family print: Grandad, Nan, Mum ...); the book keeps the set's order */
 var PICKN=0;
 function onItems(B){var on=B.items.filter(function(it){return it.on});if(KIND.id==='print')on.sort(function(a,b){return(a.ord||0)-(b.ord||0)});return on}
@@ -436,6 +436,7 @@ function styles(){if(G('sbbookcss'))return;var st=document.createElement('style'
 '#sbbook .bksum div{flex:1;min-width:0}#sbbook .bksum b{display:block;font-size:1.05rem;font-weight:900}#sbbook .bksum span{display:block;font-weight:700;font-size:.9rem;opacity:.75;margin-top:2px}',
 '#sbbook .bksum span.ok{color:#2b7d25;opacity:1}#sbbook .bksum span.no{color:#b3261e;opacity:1}',
 '#sbbook .bkgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;padding-top:6px}',
+'#sbbook .bksec{grid-column:1/-1;margin:10px 0 -2px;padding-left:10px;border-left:5px solid var(--sd,#081130);font:900 1.05rem/1.2 '+UIFONT+';color:#081130}#sbbook .bksec:first-child{margin-top:0}',
 '#sbbook .bkit{position:relative;aspect-ratio:1;border:2px solid #f0e8d2;border-radius:14px;background:#fff;padding:5px;box-shadow:0 4px 0 rgba(8,17,48,.14);cursor:pointer}',
 '#sbbook .bkit .ph{width:100%;height:100%;border-radius:8px;background:#f6f1e4 center/contain no-repeat;transition:opacity .15s}',
 '#sbbook .bkit .bkl{position:absolute;left:3px;top:3px;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:#081130;color:#fff;display:flex;align-items:center;justify-content:center;font:900 14px/1 '+FONT+'}',
@@ -502,8 +503,12 @@ function step2(){frame(2);PDF=null;clearView();
  body().innerHTML='<div class="bksum" id="bksum">'+sumHTML()+'</div><p class="bklead" style="margin-bottom:10px">'+esc(B.kind==='own'?KIND.pickOwn:KIND.pickAll)+'</p>'+
   '<div class="bktools">'+(KIND.max>=26?'<button type="button" id="bkallon">Pick all</button>':'')+'<button type="button" id="bkalloff">Clear</button></div><div class="bkgrid" id="bkgrid"></div>';
  var g=G('bkgrid');
- g.innerHTML=B.items.map(function(it,i){var m=it.photos.length;
-  return'<div class="bkit'+(it.on?'':' off')+'" role="button" tabindex="0" data-i="'+i+'" aria-pressed="'+(it.on?'true':'false')+'" aria-label="'+esc(it.title||('Drawing '+(i+1)))+'"><div class="ph"></div>'+(it.slot?'<span class="bkl" aria-hidden="true">'+esc(it.slot)+'</span>':'')+'<span class="bkck" aria-hidden="true">'+(it.on?IC.tick:IC.plus)+'</span>'+(m>1?'<button class="bkmany" type="button" aria-label="Pick another photo ('+m+' photos)">'+IC.pics+m+'</button>':'')+'</div>'}).join('');
+ /* a bold heading over each set (7 Dec 2026), only when the drawings come from more than one set; a set with no
+    photos has no drawings here, so it gets no heading */
+ var secs={};B.items.forEach(function(it){secs[it.sec||'']=1});var many=Object.keys(secs).length>1,last=null;
+ g.innerHTML=B.items.map(function(it,i){var m=it.photos.length,hd='';
+  if(many&&it.sec!==last){last=it.sec;hd='<h3 class="bksec" style="--sd:'+(it.secd||NAVY)+'">'+esc(it.sec||'Other drawings')+'</h3>'}
+  return hd+'<div class="bkit'+(it.on?'':' off')+'" role="button" tabindex="0" data-i="'+i+'" aria-pressed="'+(it.on?'true':'false')+'" aria-label="'+esc(it.title||('Drawing '+(i+1)))+'"><div class="ph"></div>'+(it.slot?'<span class="bkl" aria-hidden="true">'+esc(it.slot)+'</span>':'')+'<span class="bkck" aria-hidden="true">'+(it.on?IC.tick:IC.plus)+'</span>'+(m>1?'<button class="bkmany" type="button" aria-label="Pick another photo ('+m+' photos)">'+IC.pics+m+'</button>':'')+'</div>'}).join('');
  [].forEach.call(g.querySelectorAll('.bkit'),function(el){var it=B.items[+el.getAttribute('data-i')];thumbInto(el.querySelector('.ph'),cur(it));
   el.onclick=function(){if(!it.on&&onItems(B).length>=KIND.max){full();return}it.on=!it.on;if(it.on)it.ord=++PICKN;mark(el,it);G('bksum').innerHTML=sumHTML();nextBtn()};
   var mb=el.querySelector('.bkmany');if(mb)mb.onclick=function(e){e.stopPropagation();chooser(it,el)}});
