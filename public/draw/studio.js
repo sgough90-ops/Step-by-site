@@ -1,7 +1,7 @@
 /* 7 Dec 2026: Studio (the clapperboard), one stage. Live for everyone from 7 Dec 14:30 (was on a test link first).
    The stage opens empty and the child chooses who is in the show from the tray: tap a drawing to put it on, tap again to take it
-   off (up to 4). The tray holds a camera tile (photograph a new drawing), the child's photographed drawings, then eight ready-made
-   ones from the app, so it is never empty. Before the first line the cast lines itself up.
+   off (up to 4). The tray holds a camera tile (photograph a new drawing) and the child's photographed drawings (the newest photo
+   of each, up to 40). Eight ready-made ones from the app show only while the child has no photographed drawing, so it is never empty. Before the first line the cast lines itself up.
    Hold a drawing and talk: the voice is recorded while the finger slides it, then it plays straight back in a funny voice (pinch
    to resize: smaller is squeakier, bigger deeper). Hold without talking and it just moves there. Tap a drawing and it does a
    trick with a sound (jump, spin, wiggle, flip, rocket, ta-da: each tap the next one). Drawings sway gently by themselves.
@@ -210,7 +210,7 @@
     }).then(function (all) {
       var seen = {}, out = [];
       all.filter(function (m) { return m.prod === "draw" && m.kind === "img" && m.blob; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); })
-        .forEach(function (m) { var k = m.key || m.id; if (!seen[k] && out.length < 12) { seen[k] = 1; out.push(m); } });
+        .forEach(function (m) { var k = m.key || m.id; if (!seen[k] && out.length < 40) { seen[k] = 1; out.push(m); } });
       return out;
     });
   }
@@ -471,8 +471,8 @@
     }).then(function (cast) {
       if (ST !== mine) return;
       ST.cast = cast.filter(Boolean);
-      READY.forEach(function (k) {   /* then the ready-made ones, unless the child has drawn that one */
-        if (ST.cast.some(function (c) { return c.key === k; })) return; var t = readyCast(k); if (!t) return;
+      if (!ST.cast.length) READY.forEach(function (k) {   /* only the child's own drawings; the ready-made ones are there just until the first drawing has a photo, so the tray is never empty */
+        var t = readyCast(k); if (!t) return;
         ST.cast.push({ id: "r_" + k, key: k, rm: 1, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false });
       });
       /* the stage starts empty: the child chooses who is in the show from the tray. Coming from one drawing, that one is already there. */
