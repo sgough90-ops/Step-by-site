@@ -1611,7 +1611,7 @@
       if (P !== p) return; var t = AC && AC.state === "running" ? AC.currentTime - when : (performance.now() - t0) / 1000;
       if (t < 0) t = 0;
       if (t < DUR) p.film.render(g, t);
-      else { g.drawImage(p.end, 0, 0, W, H); if (t < DUR + 0.35) { g.globalAlpha = 1 - (t - DUR) / 0.35; p.film.render(g, DUR - 0.001); g.globalAlpha = 1; } }
+      else { /* 8 Dec 2026: straight to the end page. The film no longer fades out over it, so the drawing never shows on the end page. */ g.globalAlpha = 1; g.drawImage(p.end, 0, 0, W, H); }
       if (t >= DUR + END) { finish(p); return; }
       p.raf = requestAnimationFrame(tick);
     }
