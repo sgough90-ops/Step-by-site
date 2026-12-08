@@ -81,7 +81,7 @@ function cleanTitle(s){return String(s||'').replace(/\s+/g,' ').replace(/^\s+/,'
 function newBook(b){var m=memory(),n=0,ck=KIND.id+':'+b.id,t=KIND.id==='print'?'My Family':(b.title||b.n);
  return{id:b.id,title:t,deftitle:t,label:b.n,wide:b.wide||'',set:b.set,cv:b.cv,pd:b.pd,kind:b.kind,name:cleanName(m.name||''),
   col:(function(){var c=m.col&&(m.col[ck]||(KIND.id==='book'&&m.col[b.id]));if(KIND.id==='book'||KIND.id==='poster')return isBcol(c)?c:(BDEF[b.kind]||BCOLS[0].c);return c||(KIND.id==='print'?CREAM:KIND.id==='poster'?'#FFC531':DEFCOL[b.kind]||COLS[0].c)})(),cover:null,
-  design:(m.des&&isId(KIND.id==='poster'?PDESIGNS:DESIGNS,m.des[ck]))?m.des[ck]:'gallery',cap:(m.cap&&isId(CAPS,m.cap[ck]))?m.cap[ck]:'abc',by:!(m.by&&m.by[ck]===0),yr:!(m.yr&&m.yr[ck]===0),page:(m.pg&&isId(PAGES,m.pg[ck]))?m.pg[ck]:'cream',
+  design:(m.des&&isId(KIND.id==='poster'?PDESIGNS:DESIGNS,m.des[ck]))?m.des[ck]:'gallery',cap:(m.cap&&isId(CAPS,m.cap[ck]))?m.cap[ck]:'abc',by:!(m.by&&m.by[ck]===0),dt:(m.dt&&isId(DATES,m.dt[ck]))?m.dt[ck]:(m.yr&&m.yr[ck]===0)?'none':(KIND.id==='book'?'y':'my'),fd:!(m.fd&&m.fd[ck]===0),bh:(m.bh&&isId(BHEADS,m.bh[ck]))?m.bh[ck]:'auto',bht:cleanHead(m.bht&&m.bht[ck]),page:(m.pg&&isId(PAGES,m.pg[ck]))?m.pg[ck]:'cream',
   items:b.items.map(function(it){var on=!b.off&&n<KIND.max;if(on)n++;return{slot:it.slot,key:it.key,title:it.title,photos:it.photos,pick:it.pick,on:on,sec:it.sec,secd:it.secd}})}}
 /* the print keeps the drawings in the order they were tapped (a family print: Grandad, Nan, Mum ...); the book keeps the set's order */
 var PICKN=0;
@@ -189,7 +189,7 @@ function end(g,k,B){var P=B.page||'cream';pageBg(g,k,B,'e');
  if(P==='white')words(g,'The End',105*k,108*k,24*k,170*k,SERIF,{c:NAVY});else outlined(g,'The End',105*k,106*k,30*k,170*k,'#FFC531');
  g.textAlign='center';g.textBaseline='alphabetic';
  if(byOn(B)){g.font=font(9*k);g.fillStyle=NAVY;g.fillText('Drawn by '+B.name,105*k,130*k)}
- if(yrOn(B)){g.font=font(6.5*k);g.fillStyle=GREY;g.fillText(monthYear(),105*k,(byOn(B)?143:130)*k)}}
+ if(yrOn(B)){g.font=font(6.5*k);g.fillStyle=GREY;g.fillText(dateOf(B),105*k,(byOn(B)?143:130)*k)}}
 function tile(g,k,p,x,y,s,slot){g.save();g.shadowColor='rgba(8,17,48,.22)';g.shadowBlur=2*k;g.shadowOffsetY=.8*k;g.fillStyle='#fff';rr(g,x*k,y*k,s*k,s*k,Math.min(3,s*.12)*k);g.fill();g.restore();
  if(p){var pad=Math.max(1.4,s*.06),bw=s-pad*2,iw=bw,ih=bw;if(p.ar>1)ih=bw/p.ar;else iw=bw*p.ar;
   g.save();rr(g,(x+pad)*k,(y+pad)*k,bw*k,bw*k,Math.min(2,s*.08)*k);g.clip();drawPic(g,p,(x+s/2-iw/2)*k,(y+s/2-ih/2)*k,iw*k,ih*k);g.restore()}
@@ -204,8 +204,8 @@ function back(g,k,B,pic){var S=MM*k,bg=B.col,lt=light(bg),on=onItems(B),n=Math.m
  backBg(g,k,B);
  for(c=1;c<=10;c++){rw=Math.ceil(n/c);s=Math.min((GW-(c-1)*gap)/c,(GH-(rw-1)*gap)/rw);if(s>best+.01){best=s;bc=c}}
  s=Math.min(best,58);rw=Math.ceil(n/bc);var tw=bc*s+(bc-1)*gap,th=rw*s+(rw-1)*gap,ox=GX+(GW-tw)/2,oy=GY+(GH-th)/2;
- var bt=countText(on.length)+(byOn(B)?' by '+B.name:'')+(yrOn(B)?' \u00b7 '+year():'');
- if(B.design==='gallery'||kp)words(g,bt,105*k,(kp?31:25)*k,(kp?7:9)*k,(kp?150:170)*k,SERIF,{c:kp?foilOn(bg):inkOn(bg),it:1,w:400});else pill(g,bt,105*k,23*k,7*k,170*k);
+ var bt=backHead(B);
+ if(!bt){}else if(B.design==='gallery'||kp)words(g,bt,105*k,(kp?31:25)*k,(kp?7:9)*k,(kp?150:170)*k,SERIF,{c:kp?foilOn(bg):inkOn(bg),it:1,w:400});else pill(g,bt,105*k,23*k,7*k,170*k);
  var chain=Promise.resolve();
  on.forEach(function(it,i){chain=chain.then(function(){var r=Math.floor(i/bc),q=i%bc,inRow=Math.min(bc,on.length-r*bc),
    x=ox+(tw-(inRow*s+(inRow-1)*gap))/2+q*(s+gap),y=oy+r*(s+gap);
@@ -219,9 +219,19 @@ function textOn(B){return(B.col===CREAM||light(B.col))?NAVY:'#fff'}
 function bgFill(g,k,B,W,H,seed,keep,sc){g.fillStyle=B.col;g.fillRect(0,0,W*k,H*k);
  doodles(g,k,rand(B.id+seed),B.col===CREAM?NAVY:'#fff',B.col===CREAM?.1:(light(B.col)?.5:.24),keep,{w:W,h:H,sc:sc})}
 function byOn(B){return B.by!==false&&!!B.name}
-function yrOn(B){return B.yr!==false}
-function byLine(B,y){var a=[];if(byOn(B))a.push('Drawn by '+B.name);if(yrOn(B))a.push(y);return a.join(' \u00b7 ')}
-function drawnBy(B){return byLine(B,monthYear())}
+/* 8 Dec 2026: the date is a choice of three (month and year, just the year, or left off), not just on or off; on the
+   book it can also be left off the front cover alone, and the back cover's heading can be the usual line, the
+   parent's own words, or left off. */
+var DATES=[{id:'my',n:'Month and year'},{id:'y',n:'Just the year'},{id:'none',n:'Leave it off'}];
+var BHEADS=[{id:'auto',n:'The usual line'},{id:'own',n:'My own words'},{id:'off',n:'Leave it off'}];
+function yrOn(B){return B.dt!=='none'}
+function dateOf(B){return B.dt==='none'?'':B.dt==='my'?monthYear():year()}
+function fdOn(B){return yrOn(B)&&B.fd!==false}
+function backAuto(B){return countText(onItems(B).length)+(byOn(B)?' by '+B.name:'')+(yrOn(B)?' \u00b7 '+dateOf(B):'')}
+function backHead(B){return B.bh==='off'?'':B.bh==='own'?cleanHead(B.bht):backAuto(B)}
+function cleanHead(s){return String(s||'').replace(/\s+/g,' ').replace(/^\s+/,'').slice(0,44)}
+function byLine(B,y){var a=[];if(byOn(B))a.push('Drawn by '+B.name);if(y)a.push(y);return a.join(' \u00b7 ')}
+function drawnBy(B){return byLine(B,dateOf(B))}
 /* a white card: the drawing, its letter in the corner and its word underneath (poster and family print) */
 function wordTile(g,k,p,x,y,s,slot,word,h){h=h||s;var capH=word?s*.19:0,pad=s*.06,bw=s-pad*2,bh=h-pad*2-capH;
  g.save();g.shadowColor='rgba(8,17,48,.22)';g.shadowBlur=s*.05*k;g.shadowOffsetY=s*.02*k;g.fillStyle='#fff';rr(g,x*k,y*k,s*k,h*k,s*.08*k);g.fill();g.restore();
@@ -408,7 +418,7 @@ function dGallery(g,k,B,p){var bg=B.col,ink=inkOn(bg),S=MM,R=rand(B.id+'g');g.fi
  picIn(g,k,p,wx,wy,ww,wh,0);
  words(g,headOf(B),105*k,170*k,17*k,168*k,SERIF,{c:ink});
  spaced(g,B.title,105*k,182.5*k,4.6*k,160*k,GEO,ink,.22,500);
- if(yrOn(B)){g.save();g.globalAlpha=.75;spaced(g,year(),105*k,192*k,3.4*k,60*k,GEO,ink,.3,500);g.restore()}}
+ if(fdOn(B)){g.save();g.globalAlpha=.75;spaced(g,dateOf(B),105*k,192*k,3.4*k,90*k,GEO,ink,.3,500);g.restore()}}
 
 /* 2. Keepsake: a cloth-bound book with foil lettering and the drawing tipped in, like an heirloom */
 function keepBorder(g,k,col){g.save();g.strokeStyle=col;g.lineWidth=.55*k;g.strokeRect(14*k,14*k,182*k,182*k);g.lineWidth=.28*k;g.strokeRect(16.4*k,16.4*k,177.2*k,177.2*k);
@@ -421,7 +431,7 @@ function dKeepsake(g,k,B,p){var bg=B.col,foil=foilOn(bg),S=MM;linen(g,k,S,S,bg,r
  var px=60,py=70,pw=90,ph=98;whiteBox(g,k,px,py,pw,ph,.4,2.6,1,.3,'#FBF7EE');
  g.save();g.strokeStyle=mix(foil,'#FBF7EE',.35);g.lineWidth=.3*k;g.strokeRect((px+3)*k,(py+3)*k,(pw-6)*k,(ph-6)*k);g.restore();
  picIn(g,k,p,px+6,py+6,pw-12,ph-12,0);
- spaced(g,byLine(B,year()),105*k,185*k,3.6*k,150*k,GEO,foil,.24,500)}
+ spaced(g,byLine(B,fdOn(B)?dateOf(B):''),105*k,185*k,3.6*k,150*k,GEO,foil,.24,500)}
 
 /* 3. Snapshots: up to three of their drawings as instant photos, taped down, with each word written underneath */
 var SNAP={1:[[105,122,98,-.03]],2:[[76,124,78,-.085],[136,120,78,.065]],3:[[62,130,64,-.12],[148,128,64,.11],[105,117,72,-.02]]};
@@ -451,9 +461,9 @@ function dPattern(g,k,B,pic,L){var bg=B.col,S=MM,r=14.5,st=37,ring=mix(bg,'#fff'
   var R0=52;g.save();g.shadowColor='rgba(8,17,48,.28)';g.shadowBlur=5*k;g.shadowOffsetY=2*k;g.fillStyle='#FFFDF6';g.beginPath();g.arc(105*k,105*k,R0*k,0,Math.PI*2);g.fill();g.restore();
   g.save();g.strokeStyle=bg;g.lineWidth=.8*k;g.beginPath();g.arc(105*k,105*k,(R0-3.4)*k,0,Math.PI*2);g.stroke();g.lineWidth=.3*k;g.beginPath();g.arc(105*k,105*k,(R0-4.8)*k,0,Math.PI*2);g.stroke();g.restore();
   var dk=lum(bg)>150?mix(bg,'#000',.45):bg;
-  var yo=yrOn(B)?0:4;words(g,headOf(B),105*k,(101+yo)*k,12.5*k,80*k,GEO,{c:NAVY});
+  var yo=fdOn(B)?0:4;words(g,headOf(B),105*k,(101+yo)*k,12.5*k,80*k,GEO,{c:NAVY});
   words(g,B.title,105*k,(113+yo)*k,6.6*k,78*k,SERIF,{c:dk,it:1,w:400});
-  if(yrOn(B))spaced(g,year(),105*k,125*k,3.4*k,40*k,GEO,NAVY,.3,500)})}
+  if(fdOn(B))spaced(g,dateOf(B),105*k,125*k,3.4*k,62*k,GEO,NAVY,.3,500)})}
 
 /* 5. Sunshine: sun rays behind the drawing in a round badge, their name curving over the top */
 function dSunny(g,k,B,p){var bg=B.col,S=MM,lt=lum(bg)>150,c2=lt?mix(bg,'#fff',.3):mix(bg,'#fff',.14),cx=105,cy=118,r=53;
@@ -572,7 +582,7 @@ function pPattern(g,k,B,pic,on){var bg=B.col,ink=inkOn(bg),lt=lum(bg)>150,ring=l
  g.save();g.strokeStyle=ink;g.fillStyle=ink;g.globalAlpha=.55;g.lineWidth=.7*k;[[38,250-R0-10],[250+R0+10,462]].forEach(function(q){[-2,2].forEach(function(d){g.beginPath();g.moveTo(q[0]*k,(cy+d)*k);g.lineTo(q[1]*k,(cy+d)*k);g.stroke()})});g.restore();
  g.save();g.shadowColor='rgba(8,17,48,.28)';g.shadowBlur=6*k;g.shadowOffsetY=2.4*k;g.fillStyle='#FFFDF6';g.beginPath();g.arc(250*k,cy*k,R0*k,0,Math.PI*2);g.fill();g.restore();
  g.save();g.strokeStyle=dk;g.lineWidth=1*k;g.beginPath();g.arc(250*k,cy*k,(R0-4)*k,0,Math.PI*2);g.stroke();g.lineWidth=.4*k;g.beginPath();g.arc(250*k,cy*k,(R0-5.8)*k,0,Math.PI*2);g.stroke();g.restore();
- var yo=yrOn(B)?0:5;words(g,headOf(B),250*k,(cy-3+yo)*k,20*k,90*k,GEO,{c:NAVY});words(g,B.title,250*k,(cy+13+yo)*k,10.5*k,88*k,SERIF,{c:dk,it:1,w:400});if(yrOn(B))spaced(g,year(),250*k,(cy+28)*k,5*k,50*k,GEO,NAVY,.3,500);
+ var yo=yrOn(B)?0:5;words(g,headOf(B),250*k,(cy-3+yo)*k,20*k,90*k,GEO,{c:NAVY});words(g,B.title,250*k,(cy+13+yo)*k,10.5*k,88*k,SERIF,{c:dk,it:1,w:400});if(yrOn(B))spaced(g,dateOf(B),250*k,(cy+28)*k,5*k,78*k,GEO,NAVY,.3,500);
  var GX=36,GY=166,GW=428,GH=450,gx=12,gy=7,f=gridFit(n,GW,GH,gx,gy,1.2,200,true);
  return pEach(g,k,B,pic,on,f,GX,GY,GW,GH,gx,gy,function(p,x,y,w,it,i){var r=w/2,cx=x+r,c2=y+r,s=w*.63,word=wordOf(it.title);
   g.save();g.shadowColor='rgba(8,17,48,.2)';g.shadowBlur=w*.04*k;g.shadowOffsetY=w*.018*k;g.fillStyle='#FFFDF8';g.beginPath();g.arc(cx*k,c2*k,r*k,0,Math.PI*2);g.fill();g.restore();
@@ -864,12 +874,18 @@ function step3(){frame(3);PDF=null;clearView();var on=onItems(B),bk=KIND.id==='b
    '<div class="bkrow"><span>Pages inside</span><div class="bkdes" id="bkpgs">'+PAGES.map(function(d){return'<button type="button" data-p="'+d.id+'" class="'+(d.id===B.page?'on':'')+'" aria-label="'+esc(d.n)+'"><canvas width="192" height="192"></canvas><i>'+esc(d.n)+'</i></button>'}).join('')+'</div></div>'+
    '<div class="bkrow"><span>Words on the pages</span><div class="bkchips" id="bkcaps">'+CAPS.map(function(d){return'<button type="button" data-c="'+d.id+'" class="'+(d.id===B.cap?'on':'')+'">'+esc(d.n)+'</button>'}).join('')+'</div></div>':'')+
   (bk||po?'<div class="bkrow"><span>\u201cDrawn by\u201d line</span><div class="bkchips" id="bkby"><button type="button" data-b="1" class="'+(B.by!==false?'on':'')+'">Show it</button><button type="button" data-b="0" class="'+(B.by===false?'on':'')+'">Leave it off</button></div></div>'+
-   '<div class="bkrow"><span>Year</span><div class="bkchips" id="bkyr"><button type="button" data-b="1" class="'+(B.yr!==false?'on':'')+'">Show it</button><button type="button" data-b="0" class="'+(B.yr===false?'on':'')+'">Leave it off</button></div></div>':'');
- [].forEach.call(document.querySelectorAll('#bkyr button'),function(b){b.onclick=function(){B.yr=b.getAttribute('data-b')==='1';var id=KIND.id+':'+B.id,v=B.yr?1:0;remember(function(m){m.yr=m.yr||{};m.yr[id]=v});
-  [].forEach.call(document.querySelectorAll('#bkyr button'),function(x){x.classList.toggle('on',x===b)});drawCover();drawThumbs(false)}});
- [].forEach.call(document.querySelectorAll('#bkby button'),function(b){b.onclick=function(){B.by=b.getAttribute('data-b')==='1';var id=KIND.id+':'+B.id,v=B.by?1:0;remember(function(m){m.by=m.by||{};m.by[id]=v});
-  [].forEach.call(document.querySelectorAll('#bkby button'),function(x){x.classList.toggle('on',x===b)});drawCover();drawThumbs(false)}});
- var inp=G('bkname');inp.oninput=function(){B.name=cleanName(inp.value);var nm=B.name;remember(function(m){m.name=nm});drawCover();drawThumbs(false)};
+   '<div class="bkrow"><span>Date</span><div class="bkchips" id="bkdt">'+DATES.map(function(d){return'<button type="button" data-d="'+d.id+'" class="'+(d.id===B.dt?'on':'')+'">'+esc(d.n)+'</button>'}).join('')+'</div></div>':'')+
+  (bk?'<div class="bkrow" id="bkfdrow"'+(yrOn(B)?'':' hidden')+'><span>Date on the front cover</span><div class="bkchips" id="bkfd"><button type="button" data-b="1" class="'+(B.fd!==false?'on':'')+'">Show it</button><button type="button" data-b="0" class="'+(B.fd===false?'on':'')+'">Leave it off</button></div></div>'+
+   '<div class="bkrow"><span>Back cover heading</span><div class="bkchips" id="bkbh">'+BHEADS.map(function(d){return'<button type="button" data-d="'+d.id+'" class="'+(d.id===B.bh?'on':'')+'">'+esc(d.n)+'</button>'}).join('')+'</div>'+
+   '<label class="bkfld" id="bkbhf" style="margin:10px 0 0"'+(B.bh==='own'?'':' hidden')+'><input id="bkbht" type="text" maxlength="44" autocomplete="off" aria-label="Back cover heading" placeholder="'+esc(backAuto(B))+'" value="'+esc(B.bht||'')+'"></label></div>':'');
+ function chips(sel,f){[].forEach.call(document.querySelectorAll(sel+' button'),function(b){b.onclick=function(){f(b);[].forEach.call(document.querySelectorAll(sel+' button'),function(x){x.classList.toggle('on',x===b)});drawCover();drawThumbs(false)}})}
+ var ck=KIND.id+':'+B.id;
+ chips('#bkdt',function(b){var v=B.dt=b.getAttribute('data-d');remember(function(m){m.dt=m.dt||{};m.dt[ck]=v;if(m.yr)delete m.yr[ck]});var r=G('bkfdrow');if(r)r.hidden=!yrOn(B);var h=G('bkbht');if(h)h.placeholder=backAuto(B)});
+ chips('#bkfd',function(b){B.fd=b.getAttribute('data-b')==='1';var v=B.fd?1:0;remember(function(m){m.fd=m.fd||{};m.fd[ck]=v})});
+ chips('#bkbh',function(b){var v=B.bh=b.getAttribute('data-d');remember(function(m){m.bh=m.bh||{};m.bh[ck]=v});var f=G('bkbhf');if(f)f.hidden=v!=='own';if(v==='own'&&G('bkbht'))G('bkbht').focus()});
+ var bhi=G('bkbht');if(bhi){bhi.oninput=function(){var t=B.bht=cleanHead(bhi.value);remember(function(m){m.bht=m.bht||{};m.bht[ck]=t})};bhi.onkeydown=function(e){if(e.key==='Enter')bhi.blur()}}
+ chips('#bkby',function(b){B.by=b.getAttribute('data-b')==='1';var v=B.by?1:0;remember(function(m){m.by=m.by||{};m.by[ck]=v});var h=G('bkbht');if(h)h.placeholder=backAuto(B)});
+ var inp=G('bkname');inp.oninput=function(){B.name=cleanName(inp.value);var nm=B.name;remember(function(m){m.name=nm});var bh=G('bkbht');if(bh)bh.placeholder=backAuto(B);drawCover();drawThumbs(false)};
  inp.onkeydown=function(e){if(e.key==='Enter')inp.blur()};
  var ti=G('bktitle')||document.createElement('input');ti.oninput=function(){B.title=cleanTitle(ti.value)||B.deftitle||'Drawings';drawCover();drawThumbs(false)};ti.onkeydown=function(e){if(e.key==='Enter')ti.blur()};
  ti.onblur=function(){if(!cleanTitle(ti.value))ti.value=B.title};
@@ -933,8 +949,8 @@ window.SBCAT=1;      // sb-extras.js leaves out its own print cards when the sho
 var SHOP=[
  {id:'sheets',img:'shop-sheets2',bd:'Free',line:'Print at home',n:'Print sheets',pr:'Free',sz:'A4 or US Letter',mt:'A sheet for every drawing, with all its steps on one page.',bt:'Choose a sheet'},
  {id:'books',img:'shop-books',bd:'Coming soon',dk:1,line:'On Amazon',n:'Step by Draw books',pr:'Coming soon',sz:'7 books',mt:'Our step-by-step drawing books, one for every set.',bt:'See the books'},
- {id:'book',img:'shop-book',bd:'New',line:'From their drawings',n:'Their own book',pr:'\u00a324.99',sz:'21 \u00d7 21 cm hardcover',mt:'One drawing on every page and their name on the cover. Delivered.',bt:'Make a book'},
- {id:'poster',img:'shop-poster',line:'From their drawings',n:'Alphabet poster',pr:'\u00a324.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'}];
+ {id:'book',img:'shop-book-1208',bd:'New',line:'From their drawings',n:'Their own book',pr:'\u00a324.99',sz:'21 \u00d7 21 cm hardcover',mt:'One drawing on every page and their name on the cover. Delivered.',bt:'Make a book'},
+ {id:'poster',img:'shop-poster-1208',line:'From their drawings',n:'Alphabet poster',pr:'\u00a324.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'}];
 /* 20 Nov 2026: the Drawing print card was taken off the Shop (the print maker below stays, unused). */
 /* Step by Draw books on Amazon: one for each A to Z set, and the numbers book. When a book is on sale, put its Amazon
    address in url: its card then shows On Amazon and a View on Amazon button. Until then it shows Coming soon. */
