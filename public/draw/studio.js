@@ -201,31 +201,6 @@
     } catch (e) { res = null; }
     RCACHE[key] = res; return res;
   }
-  /* test page (step-by.com/draw/?studio&demo): the 26 Animals A to Z drawings redrawn the way a child might (wobbly lines, coloured in a
-     bit outside them, a little crooked), so the Studio can be tried without real photos. Nothing is saved; the real app never shows these. */
-  var DEMO = /[?&]demo\b/.test(location.search);
-  function demoKeys() {
-    var out = []; try { (window.SBSETS || []).forEach(function (cat) { (cat.cols || []).forEach(function (c) { if (c.id === "animals-AZ" && c.has) "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function (L) { if (c.has[L]) out.push(c.has[L]); }); }); }); } catch (e) {}
-    return out;
-  }
-  function kidCast(key, n) {
-    try {
-      var D = (typeof DX !== "undefined" && DX && DX.get) ? DX.get(key) : null; if (!D || !D.steps || !D.canvas) return null;
-      var r = rng(97 + n * 131), cw = D.canvas.w || 100, ch = D.canvas.h || 100, k = 480 / Math.max(cw, ch), pad = 44, c = document.createElement("canvas"); c.width = Math.round(cw * k) + pad * 2; c.height = Math.round(ch * k) + pad * 2;
-      var g = c.getContext("2d", { willReadFrequently: true }); g.translate(pad, pad); g.scale(k, k);
-      D.steps.forEach(function (s) { (s.add || []).forEach(function (it) { if (!it.fill) return; g.save(); g.globalAlpha = 0.8; g.translate((r() - 0.5) * 2.2, (r() - 0.5) * 2.2); g.fillStyle = it.fill; if (it.cut) it.cut.forEach(function (q) { g.clip(new Path2D("M-9999 -9999H9999V9999H-9999Z " + q), "evenodd"); }); g.fill(new Path2D(it.d)); g.restore(); }); });
-      g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = ["#2b2b2b", "#3a2a5c", "#5a3312", "#1d3d6b"][n % 4];
-      D.steps.forEach(function (s) { (s.add || []).forEach(function (it) { if (it.fill) return; g.lineWidth = (it.w || 1.4) * (0.8 + 0.35 * r()); g.stroke(new Path2D(it.d)); }); });
-      var w = c.width, h = c.height, src = g.getImageData(0, 0, w, h), o = g.createImageData(w, h), a = 3.5 + 3 * r(), f1 = 34 + 26 * r(), f2 = 30 + 30 * r(), p1 = r() * 9, p2 = r() * 9, x, y;
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-        var sx = Math.round(x + a * Math.sin(y / f1 + p1) + a * 0.45 * Math.sin(y / (f1 * 0.31) + p2)), sy = Math.round(y + a * Math.sin(x / f2 + p2) + a * 0.45 * Math.sin(x / (f2 * 0.29) + p1));
-        if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue; var q = (sy * w + sx) * 4, t = (y * w + x) * 4; o.data[t] = src.data[q]; o.data[t + 1] = src.data[q + 1]; o.data[t + 2] = src.data[q + 2]; o.data[t + 3] = src.data[q + 3];
-      }
-      var m = document.createElement("canvas"); m.width = w; m.height = h; m.getContext("2d").putImageData(o, 0, 0);
-      var R = document.createElement("canvas"); R.width = w + 60; R.height = h + 60; var rg = R.getContext("2d", { willReadFrequently: true }); rg.translate(R.width / 2, R.height / 2); rg.rotate((r() - 0.5) * 0.16); rg.drawImage(m, -w / 2, -h / 2);
-      return trim(sticker(R));
-    } catch (e) { return null; }
-  }
   function makes() {
     return new Promise(function (res) {
       try {
@@ -493,12 +468,11 @@
       });
       return;
     }
-    (DEMO ? Promise.resolve([]) : makes()).then(function (list) {
+    makes().then(function (list) {
       return Promise.all(list.map(function (m) { return blobImg(m.blob).then(function (im) { if (!im) return null; var t = trim(im); return { id: m.id, key: m.key, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false }; }); }));
     }).then(function (cast) {
       if (ST !== mine) return;
       ST.cast = cast.filter(Boolean);
-      if (DEMO) demoKeys().forEach(function (k, n) { var t = kidCast(k, n); if (t) ST.cast.push({ id: "d_" + k, key: k, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false }); });   /* the test page's 26 animals */
       /* the stage starts empty: the child chooses who is in the show from the tray. Coming from one drawing, that one is already there. */
       if (want) { var c = ST.cast.filter(function (q) { return q.key === want && !q.rm; })[0]; if (c) { c.on = true; c.x = FA / 2; c.y = 0.775; c.s = base(c); c.jn = 1; } }
       ST.s0 = snapshot(); paintTray(); paintButtons();
