@@ -1033,6 +1033,14 @@ function keepZip(L){return Promise.all(L.map(function(o){return new Promise(func
   parts.push(h.a,nm,b);cen.push(e.a,nm);off+=30+nm.length+b.length});
  var cs=0;cen.forEach(function(x){cs+=x.length});var z=hdr(22);z.v.setUint32(0,0x06054b50,true);z.v.setUint16(8,L.length,true);z.v.setUint16(10,L.length,true);z.v.setUint32(12,cs,true);z.v.setUint32(16,off,true);
  return new Blob(parts.concat(cen,[z.a]),{type:'application/zip'})})}
+/* 8 Dec 2026: every saved photo gets a plain white background (the kept drawings are cut-outs with a see-through
+   background, which shows as black or grey in a phone's photos) and is saved as a JPEG */
+function keepWhite(o){return new Promise(function(res){var u=URL.createObjectURL(o.blob),im=new Image();
+ im.onload=function(){URL.revokeObjectURL(u);try{var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,2400/Math.max(w,h)),c=document.createElement('canvas');var dw=Math.max(1,Math.round(w*k)),dh=Math.max(1,Math.round(h*k)),m=Math.round(Math.max(dw,dh)*.08);c.width=dw+2*m;c.height=dh+2*m;
+   var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,m,m,dw,dh);
+   c.toBlob(function(b){res(b?{blob:b,title:o.title,name:o.name.replace(/\.[a-z]+$/,'.jpg')}:o)},'image/jpeg',.92)}catch(e){res(o)}};
+ im.onerror=function(){URL.revokeObjectURL(u);res(o)};im.src=u})}
+function keepWhiteAll(L){var out=[],i=0;return new Promise(function(res){(function next(){if(i>=L.length){res(out);return}keepWhite(L[i++]).then(function(o){out.push(o);next()})})()})}
 function keepFiles(L){try{return L.map(function(o){return new File([o.blob],o.name,{type:o.blob.type||'image/jpeg'})})}catch(e){return null}}
 function keepCanShare(F){try{return!!(F&&F.length&&navigator.canShare&&navigator.share&&navigator.canShare({files:F}))}catch(e){return false}}
 function keepDown(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},60000)}
@@ -1040,7 +1048,7 @@ function shKeep(){var d=G('sbcat');if(!d)return;SHVIEW='keep';KURL.forEach(funct
  if(!G('sbkeepcss')){var st=document.createElement('style');st.id='sbkeepcss';st.textContent='#sbcat .kgr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}@media (min-width:600px){#sbcat .kgr{grid-template-columns:repeat(6,minmax(0,1fr))}}@media (min-width:900px){#sbcat .kgr{grid-template-columns:repeat(9,minmax(0,1fr))}}#sbcat .kgr img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;background:var(--soft)}#sbcat .kbt{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}#sbcat .kbt .cbt.pri{background:var(--ink);color:#fff;padding:13px 20px;font-size:15px}#sbcat .kmsg{font-size:13.5px;color:var(--mut);margin:0 0 6px;min-height:1.35em}#sbcat .knote{font-size:12.5px;color:var(--mut);margin:0}';document.head.appendChild(st)}
  d.innerHTML=shBackPill()+'<section>'+shHead('Keep every drawing','Save every photo of their drawings to this phone or computer.','')+'<p class="cempty">Finding the photos…</p></section>';shTop();
  shWire(d,function(a){if(a==='back')shMain()});
- keepLoad().then(function(L){if(SHVIEW!=='keep'||!G('sbcat'))return;KEEP=L;var F=keepFiles(L),share=keepCanShare(F),n=L.length;
+ keepLoad().then(keepWhiteAll).then(function(L){if(SHVIEW!=='keep'||!G('sbcat'))return;KEEP=L;var F=keepFiles(L),share=keepCanShare(F),n=L.length;
   if(!n){d.innerHTML=shBackPill()+'<section>'+shHead('Keep every drawing','Save every photo of their drawings to this phone or computer.','')+'<p class="cempty">No drawing photos yet. When they finish a drawing and take a photo of it, it will show here.</p></section>';shWire(d,function(a){if(a==='back')shMain()});return}
   d.innerHTML=shBackPill()+'<section>'+shHead('Keep every drawing','Save every photo of their drawings to this phone or computer.',n+' photo'+(n===1?'':'s'))+
    '<div class="kbt">'+(share?'<button class="cbt pri" type="button" data-a="share">Save '+(n===1?'the photo':'all '+n+' photos')+'</button><button class="cbt" type="button" data-a="zip">Download as one ZIP file</button>':'<button class="cbt pri" type="button" data-a="zip">Download '+(n===1?'the photo':'all '+n+' photos')+'</button>')+'</div>'+
@@ -1084,6 +1092,6 @@ function shWatch(){var gi=G('grin');if(!gi)return false;if(gi.__sbsh)return true
 if(!shWatch()){var wn=0,wt=setInterval(function(){if(shWatch()||++wn>80)clearInterval(wt)},250)}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&G('sbbook')){var pk=document.querySelector('#sbbook .bkpick');if(pk)pk.remove();else goBack()}});
 
-window.__sbbook={keep:shKeep,keepZip:keepZip,keepLoad:keepLoad,open:open,close:close,books:loadBooks,newBook:newBook,pages:pagesOf,render:render,makePdf:makePdf,pdfBlob:pdfBlob,findCrop:findCrop,
+window.__sbbook={keep:shKeep,keepZip:keepZip,keepLoad:keepLoad,keepWhiteAll:keepWhiteAll,open:open,close:close,books:loadBooks,newBook:newBook,pages:pagesOf,render:render,makePdf:makePdf,pdfBlob:pdfBlob,findCrop:findCrop,
  state:function(){return B},set:function(b){B=b},step:function(n){[step1,step2,step3,step4][n-1]()},pdf:function(){return PDF},PX:PX};
 })();
