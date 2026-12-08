@@ -1,7 +1,8 @@
 /* 7 Dec 2026: Studio (the clapperboard), one stage. Live for everyone from 7 Dec 14:30 (was on a test link first).
    The stage opens empty and the child chooses who is in the show from the tray: tap a drawing to put it on, tap again to take it
    off (up to 4). The tray holds a camera tile (photograph a new drawing) and the child's photographed drawings (the newest photo
-   of each, up to 40). Eight ready-made ones from the app show only while the child has no photographed drawing, so it is never empty. Before the first line the cast lines itself up.
+   of each, up to 40). With no photographed drawing yet, the tray shows three pictures (draw it, take its photo, it comes to the stage)
+   and a hand taps the camera tile. Ready-made drawings are no longer offered (8 Dec); two are still used in the picture guide. Before the first line the cast lines itself up.
    Hold a drawing and talk: the voice is recorded while the finger slides it, then it plays straight back in a funny voice (pinch
    to resize: smaller is squeakier, bigger deeper). Hold without talking and it just moves there. Tap a drawing and it does a
    trick with a sound (jump, spin, wiggle, flip, rocket, ta-da: each tap the next one). Drawings sway gently by themselves.
@@ -200,6 +201,31 @@
     } catch (e) { res = null; }
     RCACHE[key] = res; return res;
   }
+  /* test page (step-by.com/draw/?studio&demo): the 26 Animals A to Z drawings redrawn the way a child might (wobbly lines, coloured in a
+     bit outside them, a little crooked), so the Studio can be tried without real photos. Nothing is saved; the real app never shows these. */
+  var DEMO = /[?&]demo\b/.test(location.search);
+  function demoKeys() {
+    var out = []; try { (window.SBSETS || []).forEach(function (cat) { (cat.cols || []).forEach(function (c) { if (c.id === "animals-AZ" && c.has) "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function (L) { if (c.has[L]) out.push(c.has[L]); }); }); }); } catch (e) {}
+    return out;
+  }
+  function kidCast(key, n) {
+    try {
+      var D = (typeof DX !== "undefined" && DX && DX.get) ? DX.get(key) : null; if (!D || !D.steps || !D.canvas) return null;
+      var r = rng(97 + n * 131), cw = D.canvas.w || 100, ch = D.canvas.h || 100, k = 480 / Math.max(cw, ch), pad = 44, c = document.createElement("canvas"); c.width = Math.round(cw * k) + pad * 2; c.height = Math.round(ch * k) + pad * 2;
+      var g = c.getContext("2d", { willReadFrequently: true }); g.translate(pad, pad); g.scale(k, k);
+      D.steps.forEach(function (s) { (s.add || []).forEach(function (it) { if (!it.fill) return; g.save(); g.globalAlpha = 0.8; g.translate((r() - 0.5) * 2.2, (r() - 0.5) * 2.2); g.fillStyle = it.fill; if (it.cut) it.cut.forEach(function (q) { g.clip(new Path2D("M-9999 -9999H9999V9999H-9999Z " + q), "evenodd"); }); g.fill(new Path2D(it.d)); g.restore(); }); });
+      g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = ["#2b2b2b", "#3a2a5c", "#5a3312", "#1d3d6b"][n % 4];
+      D.steps.forEach(function (s) { (s.add || []).forEach(function (it) { if (it.fill) return; g.lineWidth = (it.w || 1.4) * (0.8 + 0.35 * r()); g.stroke(new Path2D(it.d)); }); });
+      var w = c.width, h = c.height, src = g.getImageData(0, 0, w, h), o = g.createImageData(w, h), a = 3.5 + 3 * r(), f1 = 34 + 26 * r(), f2 = 30 + 30 * r(), p1 = r() * 9, p2 = r() * 9, x, y;
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        var sx = Math.round(x + a * Math.sin(y / f1 + p1) + a * 0.45 * Math.sin(y / (f1 * 0.31) + p2)), sy = Math.round(y + a * Math.sin(x / f2 + p2) + a * 0.45 * Math.sin(x / (f2 * 0.29) + p1));
+        if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue; var q = (sy * w + sx) * 4, t = (y * w + x) * 4; o.data[t] = src.data[q]; o.data[t + 1] = src.data[q + 1]; o.data[t + 2] = src.data[q + 2]; o.data[t + 3] = src.data[q + 3];
+      }
+      var m = document.createElement("canvas"); m.width = w; m.height = h; m.getContext("2d").putImageData(o, 0, 0);
+      var R = document.createElement("canvas"); R.width = w + 60; R.height = h + 60; var rg = R.getContext("2d", { willReadFrequently: true }); rg.translate(R.width / 2, R.height / 2); rg.rotate((r() - 0.5) * 0.16); rg.drawImage(m, -w / 2, -h / 2);
+      return trim(sticker(R));
+    } catch (e) { return null; }
+  }
   function makes() {
     return new Promise(function (res) {
       try {
@@ -338,6 +364,7 @@
     "#stun{right:max(14px,env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom))}" +
     "#sbst #stvo{right:max(14px,env(safe-area-inset-right));bottom:calc(258px + env(safe-area-inset-bottom));background:#fff center/84% no-repeat}" +
     "#stvsg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#stvsg button{aspect-ratio:1;border-radius:50%;border:0;background:#f1f4f9 center/80% no-repeat;padding:0}#stvsg button.sel{box-shadow:0 0 0 4px #2fb344;background-color:#dff6e3}" +
+    "#sttray .tth{flex:none;height:72px;display:flex;align-items:center;margin-left:8px}#sttray .tth svg{height:72px;width:auto;display:block}" +
     "#stbl{left:max(18px,calc(env(safe-area-inset-left) + 4px));bottom:calc(196px + env(safe-area-inset-bottom))}#sbst #stbl svg{width:30px;height:30px}" +
     "#ststrip{position:absolute;left:82px;right:12px;top:calc(max(14px,calc(env(safe-area-inset-top) + 8px)) + 70px);height:72px;display:flex;gap:8px;align-items:center;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:0 6px;scrollbar-width:none}#ststrip::-webkit-scrollbar{display:none}" +
     "#ststrip .sbc{position:relative;flex:none;width:52px;height:58px;border-radius:14px;border:0;padding:0;background:#fff center 42%/72% no-repeat;box-shadow:0 3px 0 rgba(8,17,48,.25),0 4px 10px rgba(8,17,48,.22)}#ststrip .sbc.pl{background-size:cover}#ststrip .sbc.cur{box-shadow:0 0 0 4px #2a8fd8,0 4px 10px rgba(8,17,48,.22)}" +
@@ -466,15 +493,12 @@
       });
       return;
     }
-    makes().then(function (list) {
+    (DEMO ? Promise.resolve([]) : makes()).then(function (list) {
       return Promise.all(list.map(function (m) { return blobImg(m.blob).then(function (im) { if (!im) return null; var t = trim(im); return { id: m.id, key: m.key, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false }; }); }));
     }).then(function (cast) {
       if (ST !== mine) return;
       ST.cast = cast.filter(Boolean);
-      if (!ST.cast.length) READY.forEach(function (k) {   /* only the child's own drawings; the ready-made ones are there just until the first drawing has a photo, so the tray is never empty */
-        var t = readyCast(k); if (!t) return;
-        ST.cast.push({ id: "r_" + k, key: k, rm: 1, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false });
-      });
+      if (DEMO) demoKeys().forEach(function (k, n) { var t = kidCast(k, n); if (t) ST.cast.push({ id: "d_" + k, key: k, cv: t.cv, ar: t.ar, face: t.face, x: 0, y: 0, s: S0, on: false }); });   /* the test page's 26 animals */
       /* the stage starts empty: the child chooses who is in the show from the tray. Coming from one drawing, that one is already there. */
       if (want) { var c = ST.cast.filter(function (q) { return q.key === want && !q.rm; })[0]; if (c) { c.on = true; c.x = FA / 2; c.y = 0.775; c.s = base(c); c.jn = 1; } }
       ST.s0 = snapshot(); paintTray(); paintButtons();
@@ -528,6 +552,9 @@
     var t = G("sttray"); if (!t || !ST) return; var sl = t.scrollLeft; t.innerHTML = "";
     var cam = document.createElement("button"); cam.className = "tt cam"; cam.setAttribute("aria-label", "Add a drawing: take a photo of it"); cam.innerHTML = ICON.cam; cam.onclick = function () { G("stfile").click(); }; t.appendChild(cam);
     var show = !onStage().length && !lines();   /* nobody chosen yet: a hand taps the first drawing */
+    if (!ST.cast.length && ST.s0) {   /* no drawings with a photo yet: a hand taps the camera, and three pictures say "draw it, take its photo, it comes to the stage" */
+      cam.innerHTML = ICON.cam + '<i class="rp"></i><i class="hd"></i>'; var hn = document.createElement("div"); hn.className = "tth"; hn.setAttribute("role", "img"); hn.setAttribute("aria-label", "Draw a picture, take a photo of it, and it comes to the stage"); hn.innerHTML = HOWTO; t.appendChild(hn);
+    }
     order().forEach(function (i, n) {
       var c = ST.cast[i], b = document.createElement("button"); b.className = "tt" + (c.on ? " on" : ""); b.style.backgroundImage = "url(" + c.face + ")"; b.setAttribute("data-i", i);
       b.setAttribute("aria-label", "Drawing " + (n + 1) + (c.on ? ", on the stage" : "")); b.setAttribute("aria-pressed", c.on ? "true" : "false");
@@ -538,6 +565,13 @@
     t.scrollLeft = sl;
     G("stpl").style.backgroundImage = "url(" + BASE + "thumb/" + ST.place + ".jpg?v=" + VER + ")";
   }
+  var HOWTO = '<svg viewBox="0 0 262 72" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    '<g transform="rotate(-5 36 36)"><rect x="10" y="8" width="50" height="56" rx="5" fill="#fff" stroke="#081130" stroke-width="2.5"/><circle cx="33" cy="36" r="11" fill="#ffd43b" stroke="#081130" stroke-width="2.5"/><path d="M33 19v-4M33 57v-4M16 36h4M46 36h4M21 24l3 3M45 48l-3-3M21 48l3-3M45 24l-3 3" stroke="#f08c00" stroke-width="2.5"/><circle cx="29.500" cy="34" r="1.300" fill="#081130"/><circle cx="36.500" cy="34" r="1.300" fill="#081130"/><path d="M29 39q4 3.500 8 0" stroke="#081130" stroke-width="2"/></g>' +
+    '<path d="M50 62l16-22 6 4-16 22-8 3z" fill="#ff922b" stroke="#081130" stroke-width="2.500"/><path d="M66 40l6 4" stroke="#081130" stroke-width="2.500"/>' +
+    '<path d="M82 36h14M91 30l6 6-6 6" stroke="#081130" stroke-width="3.500"/>' +
+    '<rect x="108" y="20" width="50" height="36" rx="7" fill="#fff3c4" stroke="#081130" stroke-width="2.500"/><path d="M122 20l4-7h14l4 7" fill="#fff3c4" stroke="#081130" stroke-width="2.500"/><circle cx="133" cy="38" r="10" fill="#fff" stroke="#081130" stroke-width="2.500"/><circle cx="133" cy="38" r="4.500" fill="#ffd43b" stroke="#081130" stroke-width="2"/><circle cx="150" cy="27" r="2" fill="#e5484d"/>' +
+    '<path d="M168 36h14M177 30l6 6-6 6" stroke="#081130" stroke-width="3.500"/>' +
+    '<rect x="194" y="8" width="60" height="56" rx="6" fill="#f7d9b8" stroke="#081130" stroke-width="2.500"/><path d="M194 14q0-6 6-6h8q-3 26 0 50h-14zM254 14q0-6-6-6h-8q3 26 0 50h14z" fill="#e5484d" stroke="#081130" stroke-width="2.500"/><path d="M194 56h60v2q0 6-6 6h-48q-6 0-6-6z" fill="#b5651d" stroke="#081130" stroke-width="2.500"/><circle cx="224" cy="40" r="10" fill="#ffd43b" stroke="#081130" stroke-width="2.500"/><circle cx="220.500" cy="38" r="1.300" fill="#081130"/><circle cx="227.500" cy="38" r="1.300" fill="#081130"/><path d="M220 43q4 3.500 8 0" stroke="#081130" stroke-width="2"/><path d="M224 14l1.800 4.700 4.700 1.800-4.700 1.800-1.800 4.700-1.800-4.700-4.700-1.800 4.700-1.800z" fill="#fff" stroke="#f5b301" stroke-width="1.500"/></svg>';
   var CARD = -1;   /* the storyboard card whose sheet is open */
   function paintStrip() {   /* the storyboard: one card for each thing in the show, in order */
     var s = G("ststrip"); if (!s || !ST) return; var f = 0; while (f < ST.ev.length && setup(ST.ev[f])) f++;
@@ -1122,7 +1156,7 @@
     g.setTransform(cv.width / HW, 0, 0, cv.height / HH, 0, 0); g.fillStyle = NAVY; g.fillRect(0, 0, HW, HH);
     HSC[n](g, frameView(HW, HH, null), t, el, c[0], c[1]);
   }
-  function helpCast() { var c = order().map(function (i) { return ST.cast[i]; }); return [c[0] || null, c[1] || null]; }
+  function helpCast() { var c = order().map(function (i) { return ST.cast[i]; }); return [c[0] || readyCast(READY[0]), c[1] || readyCast(READY[1])]; }
   function helpDots() { var d = G("sthdots").children; for (var i = 0; i < d.length; i++) d[i].classList.toggle("on", i === HELP.n); G("sthnext").innerHTML = HELP.n === HLEN.length - 1 ? ICON.tick : ICON.next; G("sthnext").setAttribute("aria-label", HELP.n === HLEN.length - 1 ? "Done" : "Next"); }
   function openHelp() {
     if (!ST || FILM || HELP) return; closeSheets(); stopHold(true); clearTimeout(WARM); micOff();
