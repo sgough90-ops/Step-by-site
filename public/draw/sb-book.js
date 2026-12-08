@@ -948,9 +948,10 @@ function savePdf(){if(!PDF)return;var f=null;try{f=new File([PDF.blob],PDF.name,
 window.SBCAT=1;      // sb-extras.js leaves out its own print cards when the shop is here
 var SHOP=[
  {id:'sheets',img:'shop-sheets-1208',bd:'Free',line:'Print at home',n:'Print sheets',pr:'Free',sz:'A4 or US Letter',mt:'A sheet for every drawing, with all its steps on one page.',bt:'Choose a sheet'},
- {id:'books',img:'shop-books',bd:'Coming soon',dk:1,line:'On Amazon',n:'Step by Draw books',pr:'Coming soon',sz:'7 books',mt:'Our step-by-step drawing books, one for every set.',bt:'See the books'},
+ {id:'books',img:'shop-books-1208',bd:'Coming soon',dk:1,line:'On Amazon',n:'Step by Draw books',pr:'Coming soon',sz:'7 books',mt:'Our step-by-step drawing books, one for every set.',bt:'See the books'},
  {id:'book',img:'shop-book-1208c',line:'From their drawings',n:'Their own book',pr:'\u00a324.99',sz:'21 \u00d7 21 cm hardcover',mt:'One drawing on every page and their name on the cover. Delivered.',bt:'Make a book'},
- {id:'poster',img:'shop-poster-1208b',line:'From their drawings',n:'Alphabet poster',pr:'\u00a324.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'}];
+ {id:'poster',img:'shop-poster-1208b',line:'From their drawings',n:'Alphabet poster',pr:'\u00a324.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'},
+ {id:'keep',img:'shop-keep-1208',bd:'Free',line:'Their drawings',n:'Keep every drawing',pr:'Free',sz:'Photos to save',mt:'Save every photo of their drawings to your phone or computer, so none get lost.',bt:'Save the photos'}];
 /* 20 Nov 2026: the Drawing print card was taken off the Shop (the print maker below stays, unused). */
 /* Step by Draw books on Amazon: one for each A to Z set, and the numbers book. When a book is on sale, put its Amazon
    address in url: its card then shows On Amazon and a View on Amazon button. Until then it shows Coming soon. */
@@ -1010,7 +1011,44 @@ function shTop(){var gi=G('grin');if(gi)gi.scrollTop=0}
 function shMain(){var d=G('sbcat');if(!d)return;SHVIEW='main';
  d.innerHTML='<section>'+shHead('Shop','','')+'<div class="cgr">'+SHOP.map(function(x){
   return shCard({a:x.id,pic:'<img src="img/'+x.img+'.webp" alt="" loading="lazy" decoding="async">',bd:x.bd,bdc:x.dk?'dk':'',line:x.line,n:x.n,pr:x.pr,sz:x.sz,mt:x.mt,bt:x.bt})}).join('')+'</div></section>';
- shWire(d,function(a){if(a==='sheets')shSheets();else if(a==='books')shBooks();else open(a)})}
+ shWire(d,function(a){if(a==='sheets')shSheets();else if(a==='books')shBooks();else if(a==='keep')shKeep();else open(a)})}
+/* ---------------------------------------------------------------- Keep every drawing (8 Dec 2026): a grown-up saves every
+   photo of the child's drawings off this device. Phones that can share files get their own Save sheet (on an iPhone,
+   "Save Images" puts them in Photos); everything else gets one ZIP file. Nothing is sent anywhere: the files are made
+   here, on the device. */
+var KEEP=null,KURL=[];
+function keepName(t,n,type){var e=/png/.test(type)?'png':/webp/.test(type)?'webp':'jpg';return String(t||'Drawing').replace(/[^A-Za-z0-9 \-]/g,'').replace(/\s+/g,' ').replace(/^ | $/g,'')+(n>1?' '+n:'')+'.'+e}
+function keepLoad(){return getAll('stepby-makes','m').then(function(L){var T={};try{projects('draw').forEach(function(p){T[p.key]=p.t})}catch(e){}
+ var seen={},out=[];L.filter(function(r){return r&&r.prod==='draw'&&r.kind==='img'&&r.blob&&r.blob.size}).sort(function(a,b){return(a.t||0)-(b.t||0)}).forEach(function(r){
+  var t=T[r.key]||'Drawing',k=t.toLowerCase();seen[k]=(seen[k]||0)+1;out.push({blob:r.blob,title:t,name:keepName(t,seen[k],r.blob.type||'')})});return out})}
+var KCRC=null;function crc32(u){if(!KCRC){KCRC=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;KCRC[n]=c>>>0}}var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=KCRC[(x^u[i])&255]^(x>>>8);return(x^0xFFFFFFFF)>>>0}
+/* a plain (stored, not squeezed) ZIP: photos are already squeezed, so this is as small as it gets */
+function keepZip(L){return Promise.all(L.map(function(o){return new Promise(function(res){var f=new FileReader();f.onload=function(){res(new Uint8Array(f.result))};f.onerror=function(){res(new Uint8Array(0))};f.readAsArrayBuffer(o.blob)})})).then(function(B){
+ var parts=[],cen=[],off=0,d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+ function hdr(n){var a=new Uint8Array(n);return{a:a,v:new DataView(a.buffer)}}
+ L.forEach(function(o,i){var nm=new Uint8Array(o.name.split('').map(function(c){return c.charCodeAt(0)&255})),b=B[i],c=crc32(b);
+  var h=hdr(30);h.v.setUint32(0,0x04034b50,true);h.v.setUint16(4,20,true);h.v.setUint16(10,tm,true);h.v.setUint16(12,dt,true);h.v.setUint32(14,c,true);h.v.setUint32(18,b.length,true);h.v.setUint32(22,b.length,true);h.v.setUint16(26,nm.length,true);
+  var e=hdr(46);e.v.setUint32(0,0x02014b50,true);e.v.setUint16(4,20,true);e.v.setUint16(6,20,true);e.v.setUint16(12,tm,true);e.v.setUint16(14,dt,true);e.v.setUint32(16,c,true);e.v.setUint32(20,b.length,true);e.v.setUint32(24,b.length,true);e.v.setUint16(28,nm.length,true);e.v.setUint32(42,off,true);
+  parts.push(h.a,nm,b);cen.push(e.a,nm);off+=30+nm.length+b.length});
+ var cs=0;cen.forEach(function(x){cs+=x.length});var z=hdr(22);z.v.setUint32(0,0x06054b50,true);z.v.setUint16(8,L.length,true);z.v.setUint16(10,L.length,true);z.v.setUint32(12,cs,true);z.v.setUint32(16,off,true);
+ return new Blob(parts.concat(cen,[z.a]),{type:'application/zip'})})}
+function keepFiles(L){try{return L.map(function(o){return new File([o.blob],o.name,{type:o.blob.type||'image/jpeg'})})}catch(e){return null}}
+function keepCanShare(F){try{return!!(F&&F.length&&navigator.canShare&&navigator.share&&navigator.canShare({files:F}))}catch(e){return false}}
+function keepDown(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},60000)}
+function shKeep(){var d=G('sbcat');if(!d)return;SHVIEW='keep';KURL.forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});KURL=[];
+ if(!G('sbkeepcss')){var st=document.createElement('style');st.id='sbkeepcss';st.textContent='#sbcat .kgr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 18px}@media (min-width:600px){#sbcat .kgr{grid-template-columns:repeat(6,minmax(0,1fr))}}@media (min-width:900px){#sbcat .kgr{grid-template-columns:repeat(9,minmax(0,1fr))}}#sbcat .kgr img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;background:var(--soft)}#sbcat .kbt{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}#sbcat .kbt .cbt.pri{background:var(--ink);color:#fff;padding:13px 20px;font-size:15px}#sbcat .kmsg{font-size:13.5px;color:var(--mut);margin:0 0 6px;min-height:1.35em}#sbcat .knote{font-size:12.5px;color:var(--mut);margin:0}';document.head.appendChild(st)}
+ d.innerHTML=shBackPill()+'<section>'+shHead('Keep every drawing','Save every photo of their drawings to this phone or computer.','')+'<p class="cempty">Finding the photos…</p></section>';shTop();
+ shWire(d,function(a){if(a==='back')shMain()});
+ keepLoad().then(function(L){if(SHVIEW!=='keep'||!G('sbcat'))return;KEEP=L;var F=keepFiles(L),share=keepCanShare(F),n=L.length;
+  if(!n){d.innerHTML=shBackPill()+'<section>'+shHead('Keep every drawing','Save every photo of their drawings to this phone or computer.','')+'<p class="cempty">No drawing photos yet. When they finish a drawing and take a photo of it, it will show here.</p></section>';shWire(d,function(a){if(a==='back')shMain()});return}
+  d.innerHTML=shBackPill()+'<section>'+shHead('Keep every drawing','Save every photo of their drawings to this phone or computer.',n+' photo'+(n===1?'':'s'))+
+   '<div class="kbt">'+(share?'<button class="cbt pri" type="button" data-a="share">Save '+(n===1?'the photo':'all '+n+' photos')+'</button><button class="cbt" type="button" data-a="zip">Download as one ZIP file</button>':'<button class="cbt pri" type="button" data-a="zip">Download '+(n===1?'the photo':'all '+n+' photos')+'</button>')+'</div>'+
+   '<p class="kmsg" id="kmsg" role="status"></p><div class="kgr">'+L.map(function(o){var u=URL.createObjectURL(o.blob);KURL.push(u);return'<img src="'+u+'" alt="'+esc(o.title)+'" loading="lazy" decoding="async">'}).join('')+'</div>'+
+   '<p class="knote">The photos stay on this device. Nothing is sent to us.'+(share?' On an iPhone, choose Save Images to put them in Photos.':' They arrive as one ZIP file: open it to see every photo.')+'</p></section>';
+  function msg(t){var m=G('kmsg');if(m)m.textContent=t}
+  shWire(d,function(a){if(a==='back'){shMain();return}
+   if(a==='share'){msg('');navigator.share({files:F}).then(function(){msg('Done.')},function(e){if(!e||e.name!=='AbortError')msg('That did not work here. Try the ZIP file instead.')});return}
+   if(a==='zip'){msg('Getting the photos ready…');keepZip(L).then(function(z){keepDown(z,'Step by Draw drawings.zip');msg('Saved as Step by Draw drawings.zip. Look in your downloads.')},function(){msg('Sorry, that did not work. Please try again.')})}})})}
 /* the free print sheets: first the sets, then the drawings in one set */
 function shSheets(){var d=G('sbcat');if(!d)return;SHVIEW='sheets';SHSET=null;var cats=shSets(),L=[];
  SHORDER.forEach(function(set){cats.forEach(function(cat){cat.cols.forEach(function(c){if(c.set!==set)return;var n=shPrintable(c).length;if(n)L.push({c:c,cat:cat,n:n})})})});
@@ -1045,6 +1083,6 @@ function shWatch(){var gi=G('grin');if(!gi)return false;if(gi.__sbsh)return true
 if(!shWatch()){var wn=0,wt=setInterval(function(){if(shWatch()||++wn>80)clearInterval(wt)},250)}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&G('sbbook')){var pk=document.querySelector('#sbbook .bkpick');if(pk)pk.remove();else goBack()}});
 
-window.__sbbook={open:open,close:close,books:loadBooks,newBook:newBook,pages:pagesOf,render:render,makePdf:makePdf,pdfBlob:pdfBlob,findCrop:findCrop,
+window.__sbbook={keep:shKeep,keepZip:keepZip,keepLoad:keepLoad,open:open,close:close,books:loadBooks,newBook:newBook,pages:pagesOf,render:render,makePdf:makePdf,pdfBlob:pdfBlob,findCrop:findCrop,
  state:function(){return B},set:function(b){B=b},step:function(n){[step1,step2,step3,step4][n-1]()},pdf:function(){return PDF},PX:PX};
 })();

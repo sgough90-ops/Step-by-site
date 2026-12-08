@@ -337,7 +337,7 @@
     "#stcur.go{box-shadow:0 0 0 5px #ffd43b,0 4px 0 rgba(8,17,48,.28),0 6px 14px rgba(8,17,48,.25);animation:stpulse 1.4s infinite}@keyframes stpulse{50%{transform:scale(1.07)}}" +
     "#stpl{left:max(14px,env(safe-area-inset-left));bottom:calc(122px + env(safe-area-inset-bottom));width:62px!important;height:62px!important;border:4px solid #fff!important;background-size:cover!important;background-position:center 70%!important}" +
     "#stun{right:max(14px,env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom))}" +
-    "#sbst #stvo{right:max(14px,env(safe-area-inset-right));bottom:calc(258px + env(safe-area-inset-bottom));background:#fff 62% 50%/74% no-repeat}#sbst #stvo i{position:absolute;left:-7px;bottom:-7px;width:26px;height:26px;border-radius:50%;background:#fff center/88% no-repeat;box-shadow:0 0 0 2px #081130;pointer-events:none}" +
+    "#sbst #stvo{right:max(14px,env(safe-area-inset-right));bottom:calc(258px + env(safe-area-inset-bottom));background:#fff center/78% no-repeat}#sbst #stvo i{position:absolute;left:-7px;bottom:-7px;width:26px;height:26px;border-radius:50%;background:#fff center/88% no-repeat;box-shadow:0 0 0 2px #081130;pointer-events:none}" +
     "#stvsg{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}#stvsg button{aspect-ratio:1;border-radius:50%;border:0;background:#f1f4f9 center/80% no-repeat;padding:0}#stvsg button.sel{box-shadow:0 0 0 4px #2fb344;background-color:#dff6e3}" +
     "#sttray .tth{flex:none;height:72px;display:flex;align-items:center;margin-left:8px}#sttray .tth svg{height:72px;width:auto;display:block}" +
     "#stbl{left:max(18px,calc(env(safe-area-inset-left) + 4px));bottom:calc(196px + env(safe-area-inset-bottom))}#sbst #stbl svg{width:30px;height:30px}" +
@@ -410,7 +410,7 @@
     w.innerHTML = '<canvas class="stc" id="stcv"></canvas><div id="ststrip"></div>' +
       '<button class="rb" id="stx" aria-label="Close">' + ICON.x + '</button><button class="rb" id="stcur" aria-label="Play the show">' + ICON.cur + '</button>' +
       '<button class="rb" id="stpl" aria-label="Places"></button><button class="rb" id="stun" aria-label="Undo">' + ICON.undo + '</button>' +
-      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><button class="rb" id="stbl" aria-label="Start blank">' + ICON.blank + '</button><button class="rb" id="stvo" aria-label="Voices"><i></i></button><div id="sttray"></div><div id="stcsbg"></div>' +
+      '<button class="rb" id="sthb" aria-label="How it works">' + ICON.help + '</button><button class="rb" id="stmic" aria-label="Turn the microphone on">' + ICON.micoff + '</button><button class="rb" id="stmu" aria-label="Music">' + ICON.note + '</button><button class="rb" id="stbl" aria-label="Start blank">' + ICON.blank + '</button><button class="rb" id="stvo" aria-label="Voices"></button><div id="sttray"></div><div id="stcsbg"></div>' +
       '<div id="stcs"><div class="r1"><div id="stcsf"></div><button class="rb" id="stcsp" aria-label="Play it">' + ICON.play + '</button><button class="rb shx" id="stcsx" aria-label="Close">' + ICON.x + '</button></div><div id="stcsv"></div></div>' +
       '<div id="stms"><div class="r1"><span style="font-size:34px;font-family:Apple Color Emoji,Noto Color Emoji,sans-serif">\ud83c\udfb5</span><button class="rb shx" id="stmsx" aria-label="Close">' + ICON.x + '</button></div><div id="stmsg"></div></div>' +
       '<div id="stvs"><div class="r1">' + ICON.mic + '<button class="rb shx" id="stvsx" aria-label="Close">' + ICON.x + '</button></div><div id="stvsg"></div></div>' +
@@ -582,7 +582,7 @@
     paintStrip(); say(e);
   }
   function closeSheets() { var had = CARD >= 0; CARD = -1; ["stcs", "stms", "stvs", "stcsbg"].forEach(function (id) { var x = G(id); if (x) x.classList.remove("on"); }); if (had) paintStrip(); }
-  function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length && !ST.was); G("stbl").classList.toggle("dim", isBlank()); G("stvo").style.backgroundImage = 'url("' + BADGE.talk + '")'; G("stvo").firstChild.style.backgroundImage = 'url("' + BADGE[voiceNow()] + '")'; var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
+  function paintButtons() { if (!ST) return; G("stun").classList.toggle("dim", !ST.ev.length && !ST.was); G("stbl").classList.toggle("dim", isBlank()); G("stvo").style.backgroundImage = 'url("' + BADGE.talk + '")'; var n = lines(); G("stcur").classList.toggle("dim", !n); G("stcur").classList.toggle("go", n >= 2); }
 
   /* ------------------------------------------------------------ tricks: a tap makes a drawing do one, with its sound; each tap is the next trick */
   var ACTS = [
