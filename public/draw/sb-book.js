@@ -975,6 +975,7 @@ function shCSS(){if(G('sbshopcss'))return;var st=document.createElement('style')
 '#sbcat .cph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}',
 '#sbcat .cc:hover .cph>img,#sbcat .cph:active>img,#sbcat .cc:hover .cph>.cbk,#sbcat .cph:active>.cbk{transform:scale(1.04)}',
 '#sbcat .cph>img.cov{inset:9% 11% 24%;width:78%;height:67%;object-fit:contain;mix-blend-mode:multiply}',
+'#sbcat .cph>img.amz{inset:9%;width:82%;height:82%;object-fit:contain;border-radius:3px;box-shadow:0 8px 14px rgba(8,17,48,.18),0 2px 3px rgba(8,17,48,.14)}',
 '#sbcat .cph>img.thm{inset:6%;width:88%;height:88%;object-fit:contain;mix-blend-mode:multiply}',
 '#sbcat .cph .csb{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);width:46%}#sbcat .cph .csb svg,#sbcat .cbk .sbbd svg{display:block;width:100%;height:auto}',
 '#sbcat .cbg{position:absolute;top:9px;left:9px;z-index:1;background:var(--acc);color:var(--ink);font:800 10.5px/1 '+S+';letter-spacing:.07em;text-transform:uppercase;padding:5px 7px;border-radius:5px}',
@@ -1069,8 +1070,8 @@ function shSet(c){var d=G('sbcat');if(!d||!c)return;SHVIEW='set';SHSET=c;var L=s
 function shBooks(){var d=G('sbcat');if(!d)return;SHVIEW='books';var nine=shNine();
  d.innerHTML=shBackPill()+'<section>'+shHead('Step by Draw books','Our step-by-step drawing books, one for every set. On Amazon.',AMAZON.length+' books')+'<div class="cgr">'+AMAZON.map(function(x,i){
    var o=x.id==='numbers'?nine:shCol(x.id),c=o&&o.c,cat=o&&o.cat,n=x.n||(c&&c.n)||'',st=x.id==='numbers'?'09':(c&&c.set)||'AZ';if(!n)return'';
-   return shCard({a:'b'+i,pic:'<span class="cbk" style="--d:'+((cat&&cat.d)||'#8B5CF6')+'">'+(c&&c.cv?'<img src="img/'+esc(c.cv)+'.webp" alt="" loading="lazy" decoding="async">':'')+'<span class="sbbd">'+badge(st)+'</span></span>',
-    bd:x.url?'':'Coming soon',bdc:'dk',line:'On Amazon',n:n,pr:x.url?'On Amazon':'Coming soon',sz:'',mt:'Step-by-step drawing book',href:x.url||'',bt:x.url?'View on Amazon':'Coming soon',off:!x.url})}).join('')+'</div></section>';
+   return shCard({a:'b'+i,pic:'<img class="amz" src="img/amazon-book-'+(i+1)+'.webp" alt="" loading="lazy" decoding="async">',
+    line:'On Amazon',n:n,pr:x.url?'On Amazon':'Coming soon',sz:'',mt:'Step-by-step drawing book',href:x.url||'',bt:x.url?'View on Amazon':'Coming soon',off:!x.url})}).join('')+'</div></section>';
  shWire(d,function(a){if(a==='back')shMain();else{var x=AMAZON[+a.slice(1)];if(x&&x.url)window.open(x.url,'_blank','noopener')}});shTop()}
 function shBack(){if(SHVIEW==='set')shSheets();else shMain();shTop()}
 /* the top Back button goes back inside the shop first; on the shop itself it goes home as before */
