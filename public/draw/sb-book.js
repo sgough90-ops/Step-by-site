@@ -948,7 +948,7 @@ function savePdf(){if(!PDF)return;var f=null;try{f=new File([PDF.blob],PDF.name,
 window.SBCAT=1;      // sb-extras.js leaves out its own print cards when the shop is here
 var SHOP=[
  {id:'sheets',img:'shop-sheets-1208',bd:'Free',line:'Print at home',n:'Print sheets',pr:'Free',sz:'A4 or US Letter',mt:'A sheet for every drawing, with all its steps on one page.',bt:'Choose a sheet'},
- {id:'books',img:'shop-books-1208',bd:'Coming soon',dk:1,line:'On Amazon',n:'Step by Draw books',pr:'Coming soon',sz:'7 books',mt:'Our step-by-step drawing books, one for every set.',bt:'See the books'},
+ {id:'books',img:'shop-books-1208',line:'On Amazon',n:'Step by Draw books',pr:'7 books',sz:'',mt:'Our step-by-step drawing books, one for every set.',bt:'See the books'},
  {id:'book',img:'shop-book-1208c',line:'From their drawings',n:'Their own book',pr:'\u00a324.99',sz:'21 \u00d7 21 cm hardcover',mt:'One drawing on every page and their name on the cover. Delivered.',bt:'Make a book'},
  {id:'poster',img:'shop-poster-1208b',line:'From their drawings',n:'Alphabet poster',pr:'\u00a324.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'},
  {id:'keep',img:'shop-keep-1208',bd:'Free',line:'Their drawings',n:'Keep every drawing',pr:'Free',sz:'Photos to save',mt:'Save every photo of their drawings to your phone or computer, so none get lost.',bt:'Save the photos'}];
@@ -1009,7 +1009,7 @@ function shBackPill(){return'<div class="cback"><button class="cpill" type="butt
 function shWire(root,act){[].forEach.call(root.querySelectorAll('[data-a]'),function(el){el.onclick=function(){if(el.disabled)return;act(el.getAttribute('data-a'))}})}
 function shTop(){var gi=G('grin');if(gi)gi.scrollTop=0}
 function shMain(){var d=G('sbcat');if(!d)return;SHVIEW='main';
- d.innerHTML='<section>'+shHead('Shop','','')+'<div class="cgr">'+SHOP.map(function(x){
+ d.innerHTML='<section><div class="cgr">'+SHOP.map(function(x){
   return shCard({a:x.id,pic:'<img src="img/'+x.img+'.webp" alt="" loading="lazy" decoding="async">',bd:x.bd,bdc:x.dk?'dk':'',line:x.line,n:x.n,pr:x.pr,sz:x.sz,mt:x.mt,bt:x.bt})}).join('')+'</div></section>';
  shWire(d,function(a){if(a==='sheets')shSheets();else if(a==='books')shBooks();else if(a==='keep')shKeep();else open(a)})}
 /* ---------------------------------------------------------------- Keep every drawing (8 Dec 2026): a grown-up saves every
