@@ -210,7 +210,7 @@
       } catch (e) { res([]); }
     }).then(function (all) {
       var seen = {}, out = [];
-      all.filter(function (m) { return m.prod === "draw" && m.kind === "img" && m.blob; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); })
+      all.map(function(x){if(x&&!x.blob&&x.buf){try{x.blob=new Blob([x.buf],{type:x.btype||"image/png"})}catch(e){}}return x}).filter(function (m) { return m.prod === "draw" && m.kind === "img" && m.blob; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); })
         .forEach(function (m) { var k = m.key || m.id; if (!seen[k] && out.length < 40) { seen[k] = 1; out.push(m); } });
       return out;
     });

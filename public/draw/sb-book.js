@@ -46,7 +46,7 @@ var KIND=KINDS.book,PCOLS=COLS.concat([{c:CREAM,n:'Cream'}]);
 var ORDER=['AZ','az','09'],SLOTS={AZ:'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),az:'abcdefghijklmnopqrstuvwxyz'.split(''),'09':'123456789'.split('')};
 
 /* ================================================================ the child's photos (the same stores as My drawings) */
-function getAll(name,os){return new Promise(function(res){try{var r=indexedDB.open(name,1);r.onupgradeneeded=function(){r.result.createObjectStore(os,{keyPath:'id'})};r.onsuccess=function(){try{var q=r.result.transaction(os).objectStore(os).getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}}catch(e){res([])}};r.onerror=function(){res([])}}catch(e){res([])}})}
+function getAll(name,os){return new Promise(function(res){try{var r=indexedDB.open(name,1);r.onupgradeneeded=function(){r.result.createObjectStore(os,{keyPath:'id'})};r.onsuccess=function(){try{var q=r.result.transaction(os).objectStore(os).getAll();q.onsuccess=function(){res((q.result||[]).map(function(x){if(x&&!x.blob&&x.buf){try{x.blob=new Blob([x.buf],{type:x.btype||'image/png'})}catch(e){}}return x}))};q.onerror=function(){res([])}}catch(e){res([])}};r.onerror=function(){res([])}}catch(e){res([])}})}
 function stars(){try{return JSON.parse(localStorage.getItem('sbstar')||'{}')||{}}catch(e){return{}}}
 function isPhoto(m){return !!(m&&m.prod==='draw'&&m.kind==='img'&&m.blob)}
 function sets(){return window.SBSETS||[]}

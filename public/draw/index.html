@@ -4513,8 +4513,17 @@ var LOGO=null;function logoImg(){if(LOGO)return LOGO;var s="img/stepbydraw-logo-
 
 /* ---------- storage ---------- */
 function store(name,os){var p=null,mem=[];function db(){if(p)return p;p=new Promise(function(res){try{var r=indexedDB.open(name,1);r.onupgradeneeded=function(){r.result.createObjectStore(os,{keyPath:"id"})};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}});return p}
- return{all:function(){return db().then(function(d){if(!d)return mem.slice();return new Promise(function(res){try{var q=d.transaction(os).objectStore(os).getAll();q.onsuccess=function(){res((q.result||[]).sort(function(a,b){return b.t-a.t}))};q.onerror=function(){res(mem.slice())}}catch(e){res(mem.slice())}})})},
-  put:function(o){return db().then(function(d){if(!d){mem.unshift(o);return}return new Promise(function(res){try{var t=d.transaction(os,"readwrite");t.objectStore(os).put(o);t.oncomplete=res;t.onerror=function(){mem.unshift(o);res()}}catch(e){mem.unshift(o);res()}})})},
+ /* 8 Dec 2026: safer saving. If the browser refuses to store a photo as it is (some phones do, now and then), it is stored
+    again as plain bytes; a write that is cut short no longer hangs; anything that still cannot be stored stays visible for
+    this visit; and the browser is asked to keep this site's storage (so it is less likely to clear it). */
+ function fix(x){if(x&&!x.blob&&x.buf){try{x.blob=new Blob([x.buf],{type:x.btype||"image/png"})}catch(e){}}return x}
+ function withMem(L){var have={};L.forEach(function(x){have[x.id]=1});return mem.filter(function(x){return!have[x.id]}).concat(L).sort(function(a,b){return b.t-a.t})}
+ function tryPut(d,v){return new Promise(function(res){var done=false;function fin(ok){if(!done){done=true;res(ok)}}try{var t=d.transaction(os,"readwrite");t.objectStore(os).put(v);t.oncomplete=function(){fin(true)};t.onerror=function(){fin(false)};t.onabort=function(){fin(false)}}catch(e){fin(false)}})}
+ function asBytes(o){return new Promise(function(res){if(!o||!o.blob){res(null);return}try{var f=new FileReader();f.onload=function(){var v={};for(var k in o)if(k!=="blob")v[k]=o[k];v.buf=f.result;v.btype=o.blob.type||"image/png";res(v)};f.onerror=function(){res(null)};f.readAsArrayBuffer(o.blob)}catch(e){res(null)}})}
+ var asked=false;function keepAsk(){if(asked)return;asked=true;try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}}
+ function lost(o){mem.unshift(o);try{window.__sbStoreFail=(window.__sbStoreFail||0)+1}catch(e){}}
+ return{all:function(){return db().then(function(d){if(!d)return mem.slice();return new Promise(function(res){try{var q=d.transaction(os).objectStore(os).getAll();q.onsuccess=function(){res(withMem((q.result||[]).map(fix)))};q.onerror=function(){res(mem.slice())}}catch(e){res(mem.slice())}})})},
+  put:function(o){keepAsk();return db().then(function(d){if(!d){lost(o);return}return tryPut(d,o).then(function(ok){if(ok)return;return asBytes(o).then(function(v){if(!v){lost(o);return}return tryPut(d,v).then(function(ok2){if(!ok2)lost(o)})})})})},
   del:function(id){mem=mem.filter(function(x){return x.id!==id});return db().then(function(d){if(!d)return;return new Promise(function(res){try{var t=d.transaction(os,"readwrite");t.objectStore(os).delete(id);t.oncomplete=res;t.onerror=res}catch(e){res()}})})}}}
 var SHOWS=store("stepby-shows","s"),MAKES=store("stepby-makes","m");
 
@@ -5974,7 +5983,7 @@ build();setTimeout(build,350);setTimeout(build,1300);setTimeout(build,2500);
 (function(){
 var G=function(id){return document.getElementById(id)},urls=[];
 var X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-function getAll(name,os){return new Promise(function(res){try{var r=indexedDB.open(name,1);r.onupgradeneeded=function(){r.result.createObjectStore(os,{keyPath:"id"})};r.onsuccess=function(){try{var q=r.result.transaction(os).objectStore(os).getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}}catch(e){res([])}};r.onerror=function(){res([])}}catch(e){res([])}})}
+function getAll(name,os){return new Promise(function(res){try{var r=indexedDB.open(name,1);r.onupgradeneeded=function(){r.result.createObjectStore(os,{keyPath:"id"})};r.onsuccess=function(){try{var q=r.result.transaction(os).objectStore(os).getAll();q.onsuccess=function(){res((q.result||[]).map(function(x){if(x&&!x.blob&&x.buf){try{x.blob=new Blob([x.buf],{type:x.btype||"image/png"})}catch(e){}}return x}))};q.onerror=function(){res([])}}catch(e){res([])}};r.onerror=function(){res([])}}catch(e){res([])}})}
 function list(){return Promise.all([getAll("stepby-makes","m"),getAll("stepby-drawings","d")]).then(function(r){
  var a=r[0].filter(function(m){return m.prod==="draw"&&m.kind==="img"&&m.blob}),b=r[1].filter(function(d){return d.blob});
  return a.concat(b).sort(function(x,y){return (y.t||0)-(x.t||0)})})}
@@ -6131,6 +6140,33 @@ document.addEventListener("click",function(){setTimeout(fill,50)},true);
 (function(){var css=document.createElement("style");css.textContent='#grid.grid{grid-template-rows:repeat(4,minmax(0,1fr))!important}#blocktile{grid-column:1/-1;--t:#8cc985;--d:#2d7726}#blocktile img{max-height:100%}';document.head.appendChild(css);
 function put(){var g=document.getElementById("grid");if(!g)return;if(document.getElementById("blocktile")){g.style.setProperty("grid-template-rows","repeat(4,minmax(0,1fr))","important");return}var b=document.createElement("button");b.className="tile";b.id="blocktile";b.setAttribute("aria-label","Step by Block");b.innerHTML='<img src="img/da951256e72b5f92.webp" alt="Step by Block">';b.onclick=function(){location.href="/block/"};g.appendChild(b);g.style.setProperty("grid-template-rows","repeat(4,minmax(0,1fr))","important")}
 put();new MutationObserver(put).observe(document.documentElement,{childList:true,subtree:true});})();
+</script>
+
+<script>/* 8 Dec 2026: step-by.com/draw/?check shows a grown-up whether this phone or computer is keeping drawing photos. */
+(function(){if(!/[?&]check(=|&|$)/.test(location.search))return;
+function row(k,v,ok){return '<tr><td style="padding:7px 10px 7px 0;color:#5f6679;vertical-align:top">'+k+'</td><td style="padding:7px 0;font-weight:700;color:'+(ok===false?'#c0392b':ok===true?'#1c7c37':'#081130')+'">'+v+'</td></tr>'}
+function open(){return new Promise(function(res){try{var r=indexedDB.open("stepby-makes",1);r.onupgradeneeded=function(){r.result.createObjectStore("m",{keyPath:"id"})};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}})}
+function tx(d,mode,fn){return new Promise(function(res){try{var t=d.transaction("m",mode),q=fn(t.objectStore("m")),out=null;if(q)q.onsuccess=function(){out=q.result};t.oncomplete=function(){res({ok:true,v:out})};t.onerror=t.onabort=function(e){res({ok:false,err:(t.error&&t.error.name)||(q&&q.error&&q.error.name)||"error"})}}catch(e){res({ok:false,err:e&&e.name||String(e)})}})}
+function testBlob(){return new Promise(function(res){try{var c=document.createElement("canvas");c.width=c.height=400;var g=c.getContext("2d");g.fillStyle="#fc3";g.fillRect(0,0,400,400);c.toBlob(function(b){res(b)},"image/png")}catch(e){res(null)}})}
+window.addEventListener("load",function(){setTimeout(function(){
+ var w=document.createElement("div");w.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#FFF8E7;color:#081130;font:500 15px/1.45 system-ui,-apple-system,sans-serif;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px))";
+ w.innerHTML='<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 5px 0 rgba(8,17,48,.12)"><h1 style="font-size:20px;margin:0 0 4px">Drawing photos check</h1><p style="margin:0 0 12px;color:#5f6679;font-size:13.5px">This shows whether this phone or computer is keeping drawing photos.</p><table id="ckt" style="border-collapse:collapse;width:100%;font-size:14px"><tr><td>Checking\u2026</td></tr></table><p style="margin:14px 0 0"><a href="./" style="display:inline-block;background:#081130;color:#fff;border-radius:999px;padding:11px 18px;font-weight:700;text-decoration:none">Back to the app</a></p></div>';
+ document.body.appendChild(w);var R=[];
+ open().then(function(d){if(!d){R.push(row("Storage opens","No",false));return null}R.push(row("Storage opens","Yes",true));
+  return tx(d,"readonly",function(s){return s.getAll()}).then(function(a){var L=(a.v||[]).filter(function(x){return x&&x.id!=="zz_check"}),ph=L.filter(function(x){return x.kind==="img"&&(x.blob||x.buf)});
+   R.push(row("Drawing photos kept here",ph.length+(ph.length?" (newest "+new Date(Math.max.apply(null,ph.map(function(x){return x.t||0}))).toLocaleString()+")":""),ph.length>0?true:undefined));
+   return testBlob()}).then(function(b){if(!b){R.push(row("Test photo made","No",false));return}
+   return tx(d,"readwrite",function(s){return s.put({id:"zz_check",t:Date.now(),kind:"check",blob:b})}).then(function(p){R.push(row("Saving a test photo",p.ok?"Works":"Failed ("+p.err+")",p.ok));
+    if(p.ok)return tx(d,"readonly",function(s){return s.get("zz_check")});
+    return new Promise(function(res){var f=new FileReader();f.onload=function(){res(f.result)};f.onerror=function(){res(null)};f.readAsArrayBuffer(b)}).then(function(buf){return tx(d,"readwrite",function(s){return s.put({id:"zz_check",t:Date.now(),kind:"check",buf:buf,blob:null})})}).then(function(p2){R.push(row("Saving it the other way (the app does this by itself)",p2.ok?"Works":"Failed ("+p2.err+")",p2.ok));return tx(d,"readonly",function(s){return s.get("zz_check")})})}).then(function(g){var back=!!(g.ok&&g.v&&((g.v.blob&&g.v.blob.size)||(g.v.buf&&g.v.buf.byteLength)));R.push(row("Reading it back",back?"Works":"Failed"+(g.err?" ("+g.err+")":""),back));
+    return tx(d,"readwrite",function(s){return s.delete("zz_check")})})})
+ }).then(function(){var E=navigator.storage&&navigator.storage.estimate?navigator.storage.estimate():Promise.resolve(null),P=navigator.storage&&navigator.storage.persisted?navigator.storage.persisted():Promise.resolve(null);
+  return Promise.all([E.catch(function(){return null}),P.catch(function(){return null})])}).then(function(r){
+  if(r[0]&&r[0].quota)R.push(row("Space used",Math.round((r[0].usage||0)/1048576)+" MB of "+Math.round(r[0].quota/1048576)+" MB"));
+  if(r[1]!=null)R.push(row("Protected from clearing",r[1]?"Yes":"Not yet"));
+  R.push(row("Photos that failed to save this visit",String(window.__sbStoreFail||0),(window.__sbStoreFail||0)?false:undefined));
+  R.push(row("Address",location.host));R.push(row("Browser",String(navigator.userAgent).replace(/</g,"")));
+  document.getElementById("ckt").innerHTML=R.join("")})},600)})})();
 </script>
 </body></html>
 
@@ -8006,13 +8042,13 @@ html body #sstudio.wl #hpills>button:not(#showtile) svg,html body #sstudio.wl #h
 <script>(function(){var A={dx_koala_k:1,dx_mouse_m:1,dx_notebook_n:1,dx_brother_b:1,dx_dad_d:1,dx_mum_m:1,dx_wellies_w:1,dx_tap_t:1,dx_xylophone_x:1,dx_scarf_s:1,dx_utensils_u:1,dx_violin_v:1,dx_rockinghorse_r:1,dx_oven_o:1,dx_jug_j:1,dx_fireplace_f:1,dx_lunchbox_l:1,dx_house_h:1,dx_gnome_g:1,dx_apron_a:1,dx_key_k:1,dx_plug_e:1,dx_sister_s:1,dx_grandad_g:1,dx_nan_n:1,dx_toiletroll_t:1,dx_wig_w:1,dx_readinglamp_r:1,dx_mittens_m:1,dx_lamp_l:1,dx_knitting_k:1,dx_highchair_h:1,dx_flower_f:1,dx_batball_b:1,dx_earphones_e:1,dx_drums_d:1};if(window.REALS&&REALS.draw){for(var i=REALS.draw.length-1;i>=0;i--)if(A[REALS.draw[i].key])REALS.draw.splice(i,1)}})();</script>
 
 <!-- 12 Nov 2026: the waiting list (no What you need, hearts, swipe between sets, My drawings game, print sheets, home pictures) -->
-<script src="draw/sb-extras.js?v=1206a"></script>
+<script src="draw/sb-extras.js?v=1208a"></script>
 <!-- 12 Nov 2026 (afternoon): pencil-coloured backgrounds, no play screen (a drawing opens straight into its steps), no Favourites -->
 <script src="draw/sb-simple.js?v=1112a"></script>
 <script src="draw/sb-steps.js?v=1127c"></script>
 <!-- 12 Nov 2026 (evening): Make it move films. D is for Digger's and T is for Tiger's Make it move button (on the finish screen and on its photo in My drawings) opens Silly, Wonky and Starring role films, plus the camera for your own drawing. Each film ends on the Step by Draw end page with replay and a share button behind the grown-ups question (13 Nov) -->
-<script src="draw/mim-films.js?v=1206a"></script><script src="draw/mim-kit.js?v=1206j"></script><script src="draw/studio.js?v=1208d"></script>
+<script src="draw/mim-films.js?v=1206a"></script><script src="draw/mim-kit.js?v=1206j"></script><script src="draw/studio.js?v=1208e"></script>
 <!-- 16 Nov 2026: Make a book on the Grown-ups page: a hardcover book of the child's own drawings (front cover with their name, a drawing on every page, back cover), made into a print-ready PDF for Peecho (21 x 21 cm hardcover) -->
-<script src="draw/sb-book.js?v=1208x"></script>
+<script src="draw/sb-book.js?v=1208y"></script>
 <!-- 5 Dec 2026: every screen has its own address (step-by.com/draw/kangaroo, /draw/animals-capital-letters); the app looks the same -->
 <script src="draw/sb-routes.js?v=1205a"></script>
