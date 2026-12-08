@@ -512,7 +512,7 @@ function inside(g,k,B,it,p,i){var P=B.page||'cream',cap=capOf(B,it),col=accent(B
    var px=10;if(g.measureText(cap).width>150*k){px=10*150*k/g.measureText(cap).width;g.font='italic bold '+Math.round(px*k)+'px '+SIGN}g.fillText(cap,105*k,(ly+7.4)*k)}
   return}
  card(g,k,p,105,top2+z2.h/2,maxW,maxH,{pad:pad});
- if(it.slot&&abc)sticker(g,k,it.slot,Math.max(27,105-z2.w/2+3),Math.max(27,top2+3),col);
+ /* 8 Dec 2026: no letter badge on the corner of the picture any more */
  if(cap)caption(g,k,cap,105,top2+z2.h+gap+13*.74,13,col)}
 
 /* ================================================================ the alphabet poster, 50 x 70 cm (7 Dec 2026): the same
