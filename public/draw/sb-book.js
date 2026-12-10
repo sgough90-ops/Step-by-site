@@ -955,7 +955,7 @@ var SHOP=[
 /* 20 Nov 2026: the Drawing print card was taken off the Shop (the print maker below stays, unused). */
 /* Step by Draw books on Amazon: one for each A to Z set, and the numbers book. When a book is on sale, put its Amazon
    address in url: its card then shows On Amazon and a View on Amazon button. Until then it shows Coming soon. */
-var AMAZON=[{id:'animals-AZ',url:''},{id:'animals-az',url:''},{id:'vehicles-AZ',url:''},{id:'vehicles-az',url:''},{id:'house-AZ',url:''},{id:'house-az',url:''},{id:'numbers',n:'Numbers 1 to 9',url:''}];
+var AMAZON=[{id:'animals-AZ',url:'https://www.amazon.co.uk/dp/B0HVDDD55D'},{id:'animals-az',url:''},{id:'vehicles-AZ',url:''},{id:'vehicles-az',url:''},{id:'house-AZ',url:''},{id:'house-az',url:''},{id:'numbers',n:'Numbers 1 to 9',url:''}];
 var SHORDER=['AZ','az','09'],SHVIEW='main',SHSET=null,SHTH={};
 var SHBACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 var SHOUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
