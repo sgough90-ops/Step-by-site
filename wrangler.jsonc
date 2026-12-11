@@ -6,5 +6,5 @@
   "main": "worker/index.js",
   "assets": { "directory": "./public", "binding": "ASSETS" },
   // 11 Dec 2026: parents' print PDFs for Peecho, kept 30 days (see worker/index.js)
-  "kv_namespaces": [{ "binding": "PRINT_FILES", "id": "10c37031ddb146c194ce7636e12e20e7" }]
+  "kv_namespaces": [{ "binding": "PRINT_FILES", "id": "930fae1f1fbe471681ae2088a27d1d28" }]
 }
