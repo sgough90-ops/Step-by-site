@@ -983,7 +983,8 @@ function savePdf(){if(!PDF)return;var f=null;try{f=new File([PDF.blob],PDF.name,
    yellow and rounded headings. Five things and nothing else, in this order (as asked): the free print sheets, the
    Step by Draw books on Amazon, then the three things made from the child's own drawings: the book, the poster and the
    print. No About card, and no finished-set posters.
-   Prices are what parents pay, delivered in the UK (Peecho cost: book \u00a315.21, poster \u00a314.94, print \u00a39.93).
+   Prices are what parents pay, delivered in the UK. 11 Dec 2026: \u00a319.99 each, set in the Peecho dashboard (book \u20ac11.95 +
+   \u20ac0.21 a page, so a 28-page A to Z book comes to about \u00a319.98 with UK delivery; poster \u20ac20.08, about \u00a319.98).
    The book, poster and print open their makers, which make the PDF; ordering through Peecho comes later.
    The print sheets and the books each open a page of their own inside the shop; Back (the pill or the top button)
    comes back to the shop. The pictures are img/shop-*.webp (made 17 Nov 2026 from the app's own drawings). */
@@ -991,8 +992,8 @@ window.SBCAT=1;      // sb-extras.js leaves out its own print cards when the sho
 var SHOP=[
  {id:'sheets',img:'shop-sheets-1208',bd:'Free',line:'Print at home',n:'Print sheets',pr:'Free',sz:'A4 or US Letter',mt:'A sheet for every drawing, with all its steps on one page.',bt:'Choose a sheet'},
  {id:'books',img:'shop-books-1208',line:'On Amazon',n:'Step by Draw books',pr:'7 books',sz:'',mt:'Our step-by-step drawing books, one for every set.',bt:'See the books'},
- {id:'book',img:'shop-book-1208c',line:'From their drawings',n:'Their own book',pr:'\u00a324.99',sz:'21 \u00d7 21 cm hardcover',mt:'One drawing on every page and their name on the cover. Delivered.',bt:'Make a book'},
- {id:'poster',img:'shop-poster-1208b',line:'From their drawings',n:'Alphabet poster',pr:'\u00a324.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'},
+ {id:'book',img:'shop-book-1208c',line:'From their drawings',n:'Their own book',pr:'\u00a319.99',sz:'21 \u00d7 21 cm hardcover',mt:'One drawing on every page and their name on the cover. Delivered. A to Z size; longer books cost a little more.',bt:'Make a book'},
+ {id:'poster',img:'shop-poster-1208b',line:'From their drawings',n:'Alphabet poster',pr:'\u00a319.99',sz:'50 \u00d7 70 cm',mt:'A whole set of their drawings on one big poster. Delivered.',bt:'Make a poster'},
  {id:'keep',img:'shop-keep-1208',bd:'Free',line:'Their drawings',n:'Keep every drawing',pr:'Free',sz:'Photos to save',mt:'Save every photo of their drawings to your phone or computer, so none get lost.',bt:'Save the photos'}];
 /* 20 Nov 2026: the Drawing print card was taken off the Shop (the print maker below stays, unused). */
 /* Step by Draw books on Amazon: one for each A to Z set, and the numbers book. When a book is on sale, put its Amazon
