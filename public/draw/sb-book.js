@@ -13,9 +13,9 @@
    - 300 dpi, RGB
    A whole A to Z set is 28 pages: front cover, 26 drawings, back cover. 21 drawings is the smallest printable book.
 
-   TESTING: the Make the PDF button is for checking the books until ordering through Peecho is added. Before launch
-   parents should press Order instead (with the PDF itself they could print the book anywhere): set PDF_BUTTON to false.
-   Photos never leave this device. */
+   11 Dec 2026: Order sends the PDF to Peecho (see order() below). TESTING: PDF_BUTTON keeps a small "Save the PDF
+   instead" link for checking the books. Before launch set it to false (with the PDF itself they could print anywhere).
+   Photos never leave this device unless the parent ticks the box and presses Order. */
 (function(){
 'use strict';
 var G=function(i){return document.getElementById(i)};
@@ -730,6 +730,9 @@ function styles(){if(G('sbbookcss'))return;var st=document.createElement('style'
 '#sbbook .bkbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c79410}',
 '#sbbook .bkbtn.w{background:#fff;box-shadow:0 6px 0 rgba(8,17,48,.18)}#sbbook .bkbtn.w:active{box-shadow:0 2px 0 rgba(8,17,48,.18)}',
 '#sbbook .bkbtn:disabled{opacity:.45;transform:none}',
+'#sbbook .bkagree{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:16px;padding:12px 14px;margin:0 0 12px;box-shadow:0 3px 0 rgba(8,17,48,.12);font-weight:700;font-size:.95rem;line-height:1.35;color:#081130;cursor:pointer;text-align:left}#sbbook .bkagree input{flex:none;width:26px;height:26px;margin:1px 0 0;accent-color:#3FA535}#sbbook .bkagree.off{opacity:.45;cursor:default}',
+'#sbbook .bklink{border:0;background:none;padding:4px;font:inherit;color:#081130;text-decoration:underline;cursor:pointer}',
+'#sbbook .bkbtn:disabled{opacity:.45;box-shadow:none;cursor:default}',
 '#sbbook .bksmall{text-align:center;font-weight:700;font-size:.88rem;line-height:1.35;opacity:.75;margin:8px 4px 2px}',
 /* 1. the books */
 '#sbbook .bksets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}',
@@ -903,9 +906,9 @@ function step3(){frame(3);PDF=null;clearView();var on=onItems(B),bk=KIND.id==='b
  drawCover();drawThumbs(true)}
 
 /* 4. preview, page by page, then the PDF */
-function clearView(){Object.keys(VIEW.cache).forEach(function(i){var p=VIEW.cache[i];p.then(function(u){if(u&&u.indexOf('blob:')===0)URL.revokeObjectURL(u)})});VIEW={i:0,cache:{},pages:[]}}
+function clearView(){Object.keys(VIEW.cache).forEach(function(i){var p=VIEW.cache[i];p.then(function(u){if(u&&u.indexOf('blob:')===0)URL.revokeObjectURL(u)})});VIEW={i:0,max:0,cache:{},pages:[]}}
 function pageURL(i){if(!VIEW.cache[i])VIEW.cache[i]=render(B,VIEW.pages[i],KIND.id==='book'?760:620,false).then(function(c){return new Promise(function(res){c.toBlob(function(b){res(b?URL.createObjectURL(b):c.toDataURL('image/jpeg',.85));free(c)},'image/jpeg',.86)})});return VIEW.cache[i]}
-function showPage(i){var P=VIEW.pages;i=Math.max(0,Math.min(P.length-1,i));VIEW.i=i;var im=G('bkpgimg'),l=G('bkpl');if(!im)return;
+function showPage(i){var P=VIEW.pages;i=Math.max(0,Math.min(P.length-1,i));VIEW.i=i;if(i>(VIEW.max||0))VIEW.max=i;var im=G('bkpgimg'),l=G('bkpl');if(!im)return;
  l.textContent=pageName(P,i);if(G('bkpv')){G('bkpv').disabled=i===0;G('bknx').disabled=i===P.length-1}
  pageURL(i).then(function(u){if(VIEW.i===i&&G('bkpgimg'))G('bkpgimg').src=u;
   /* the next pages, ready for the next tap */
@@ -922,8 +925,47 @@ function step4(){frame(4);clearView();VIEW.pages=pagesOf(B);var P=VIEW.pages.len
  pdfFoot();showPage(0)}
 function pdfFoot(){var f=foot();if(!f)return;
  if(!PDF_BUTTON){f.innerHTML='<button class="bkbtn" type="button" disabled>Order the '+KIND.noun+' (coming soon)</button>';return}
- if(PDF){f.innerHTML='<button class="bkbtn" id="bksave" type="button">'+IC.save+'Save the PDF</button><p class="bksmall">'+(KIND.id==='book'?PDF.pages+' pages':esc(KIND.spec))+', '+(PDF.blob.size/1048576).toFixed(1)+' MB, ready for Peecho. Ordering a printed copy comes next.</p>';G('bksave').onclick=savePdf;return}
- f.innerHTML='<button class="bkbtn" id="bkmake" type="button">Make the PDF</button><p class="bksmall">Ordering a printed copy comes next. For now the PDF is to check the '+KIND.noun+'.</p>';G('bkmake').onclick=startPdf}
+ if(PDF){orderFoot(f);return}
+ f.innerHTML='<button class="bkbtn" id="bkmake" type="button">Get it ready to order</button><p class="bksmall">This makes the print file on this device. Nothing is sent anywhere yet.</p>';G('bkmake').onclick=startPdf}
+/* 11 Dec 2026: ordering through Peecho. Peecho is the shop: the parent pays at Peecho's checkout and Peecho prints,
+   posts and handles any problems. Before anything is sent the parent must have seen every page (books: the preview has
+   reached the last page) and tick that the print will match the preview and checking it is their responsibility (asked
+   for on 5 Dec, to move liability for what is printed). Only then is the PDF sent, to step-by.com (kept 30 days, then
+   deleted), and Peecho's checkout opens for that one product. The tick and its time go to Peecho as the order reference. */
+var PEECHO={book:{offering:'7832055',title:'hardcover book'},poster:{offering:'7832112',title:'poster'},print:{offering:'7832130',title:'print'}};
+function allSeen(){return KIND.id!=='book'||(VIEW.pages.length&&(VIEW.max||0)>=VIEW.pages.length-1)}
+function orderFoot(f){var seen=allSeen();
+ f.innerHTML=(seen?'':'<p class="bksmall" style="opacity:1">Look through every page first: swipe or tap the arrows to the last page.</p>')+
+  '<label class="bkagree'+(seen?'':' off')+'"><input type="checkbox" id="bkagree"'+(seen?'':' disabled')+'><span>I have checked every page. The printed '+esc(KIND.noun)+' will look like this preview, and making sure it is right is my responsibility.</span></label>'+
+  '<button class="bkbtn" id="bkorder" type="button" disabled>Order the '+esc(KIND.noun)+'</button>'+
+  '<p class="bksmall">You pay Peecho, our print partner, at their checkout. They print and post it. Your '+esc(KIND.noun)+' file is sent to them only when you press Order.</p>'+
+  (PDF_BUTTON?'<p class="bksmall"><button class="bklink" id="bksave" type="button">Save the PDF instead</button></p>':'');
+ var ck=G('bkagree'),ob=G('bkorder');ck.onchange=function(){ob.disabled=!ck.checked};ob.onclick=function(){if(ck.checked)order()};
+ if(G('bksave'))G('bksave').onclick=savePdf;
+ if(!seen){var nx=G('bknx');if(nx&&!nx._sbo){nx._sbo=1;nx.addEventListener('click',function(){setTimeout(function(){if(PDF&&allSeen())pdfFoot()},0)})}
+  var pg=G('bkpg');if(pg&&!pg._sbo){pg._sbo=1;pg.addEventListener('touchend',function(){setTimeout(function(){if(PDF&&allSeen())pdfFoot()},0)})}}}
+function peechoScript(){if(window.peecho&&window.peecho.send)return Promise.resolve();
+ return new Promise(function(res,rej){var s=document.createElement('script');s.src='/api/peecho-button.js';s.async=true;
+  s.onload=function(){window.peecho&&window.peecho.send?res():rej(new Error('Peecho script did not start'))};s.onerror=function(){rej(new Error('Peecho script did not load'))};document.head.appendChild(s)})}
+function orderBusy(msg,err){var w=G('bkorderbusy');if(!w){w=document.createElement('div');w.id='bkorderbusy';w.className='bkbusy';w.setAttribute('role','status');G('sbbook').appendChild(w)}
+ w.innerHTML='<div>'+esc(msg)+'</div>'+(err?'<div style="font-weight:700;opacity:.75;font-size:.95rem">'+esc(err)+'</div><button class="bkbtn w" type="button" style="max-width:260px">OK</button>':'');
+ if(err)w.querySelector('button').onclick=function(){w.remove();pdfFoot()};return w}
+function order(){if(!PDF)return;var P=PEECHO[KIND.id]||PEECHO.book,when=new Date().toISOString();
+ orderBusy('Getting your '+KIND.noun+' ready for Peecho');
+ var ref='SB-'+KIND.id+'-'+when.replace(/[-:]/g,'').slice(0,15)+'-ticked';
+ peechoScript().then(function(){return fetch('/api/print-file',{method:'POST',headers:{'Content-Type':'application/pdf'},body:PDF.blob})}).then(function(r){
+  if(!r.ok)throw new Error('upload '+r.status);return r.json()}).then(function(j){
+  [].forEach.call(document.querySelectorAll('a.peecho-print-button'),function(a){a.remove()});
+  var a=document.createElement('a');a.href='https://www.peecho.com/';a.className='peecho-print-button';a.textContent='Print';
+  var mm=KIND.mm,at={'data-src':j.src,'data-filetype':'pdf','data-width':mm[0],'data-height':mm[1],'data-pages':KIND.id==='book'?PDF.pages:1,
+   'data-offering':P.offering,'data-currency':'GBP','data-locale':'en_EN','data-reference':ref,'data-title':PDF.title,
+   'data-style':'false','data-tooltip-disabled':'true','data-redirect-cancel':location.origin+'/draw/','data-redirect-thankyou':location.origin+'/draw/'};
+  Object.keys(at).forEach(function(k){a.setAttribute(k,String(at[k]))});a.style.cssText='position:absolute;left:-9999px;top:0';
+  document.body.appendChild(a);window.peecho.attach();
+  if(!/peecho-btn-okay/.test(a.className))throw new Error('Peecho can\u2019t print this '+KIND.noun+' ('+(a.title||'no matching product')+')');
+  try{localStorage.setItem('sbPeechoLast',JSON.stringify({ref:ref,kind:KIND.id,ticked:when,file:j.src}))}catch(e){}
+  orderBusy('Opening Peecho\u2019s checkout');window.peecho.send(a)}).catch(function(e){if(window.console)console.error(e);
+  orderBusy('Sorry, that didn\u2019t work.',/can.t print/.test(e.message)?e.message:'Check you are online and try again.')})}
 function startPdf(){if(!B)return;var w=document.createElement('div');w.className='bkbusy';w.setAttribute('role','status');
  w.innerHTML='<div>'+esc(KIND.making)+'</div><div class="bkbar"><i id="bkbari"></i></div><div id="bkbart" style="font-weight:700;opacity:.75;font-size:.95rem"></div>';G('sbbook').appendChild(w);
  var mk=G('bkmake');if(mk)mk.disabled=true;var t0=Date.now();
