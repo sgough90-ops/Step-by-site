@@ -104,6 +104,7 @@ for n, t in enumerate(terr):
 r = api("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False}, "relationships": {"app": {"data": {"type": "apps", "id": APP}}, "territoryAvailabilities": {"data": rel}}}, "included": inc}, raw=True)
 print("-> countries", len(terr), "of which EU off", len([t for t in terr if t in L["eu"]]), r.get("error", "ok"))
 # screenshots and preview (6.7-inch iPhone): replace whatever is there
+SKIP = os.environ.get("SKIP_MEDIA") == "1"
 def upload(kind, setid, path, mime=None):
     data = open(path, "rb").read()
     attrs = {"fileName": os.path.basename(path), "fileSize": len(data)}
@@ -118,23 +119,24 @@ def upload(kind, setid, path, mime=None):
         urllib.request.urlopen(req).read()
     api("PATCH", f"/v1/{t}/{a['id']}", {"data": {"type": t, "id": a["id"], "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
     return a["id"]
-sets = api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
-for s in sets:
-    if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67":
-        for x in api("GET", f"/v1/appScreenshotSets/{s['id']}/appScreenshots")["data"]: api("DELETE", f"/v1/appScreenshots/{x['id']}", raw=True)
-s67 = [s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"]
-SID = s67[0]["id"] if s67 else api("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"}, "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
-for i in range(1, 8): print("-> screenshot", i, upload("shot", SID, f"shot{i}.png"))
-psets = api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets")["data"]
-for s in psets:
-    if s["attributes"]["previewType"] == "IPHONE_67":
-        for x in api("GET", f"/v1/appPreviewSets/{s['id']}/appPreviews")["data"]: api("DELETE", f"/v1/appPreviews/{x['id']}", raw=True)
-p67 = [s for s in psets if s["attributes"]["previewType"] == "IPHONE_67"]
-PID = p67[0]["id"] if p67 else api("POST", "/v1/appPreviewSets", {"data": {"type": "appPreviewSets", "attributes": {"previewType": "IPHONE_67"}, "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
-print("-> preview", upload("preview", PID, "preview.mp4", "video/mp4"))
-time.sleep(20)
-for x in api("GET", f"/v1/appScreenshotSets/{SID}/appScreenshots")["data"]: show("shot state", x["attributes"].get("assetDeliveryState"))
-for x in api("GET", f"/v1/appPreviewSets/{PID}/appPreviews")["data"]: show("preview state", x["attributes"].get("assetDeliveryState"))
+if not SKIP:
+  sets = api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
+  for s in sets:
+      if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67":
+          for x in api("GET", f"/v1/appScreenshotSets/{s['id']}/appScreenshots")["data"]: api("DELETE", f"/v1/appScreenshots/{x['id']}", raw=True)
+  s67 = [s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"]
+  SID = s67[0]["id"] if s67 else api("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"}, "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
+  for i in range(1, 8): print("-> screenshot", i, upload("shot", SID, f"shot{i}.png"))
+  psets = api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets")["data"]
+  for s in psets:
+      if s["attributes"]["previewType"] == "IPHONE_67":
+          for x in api("GET", f"/v1/appPreviewSets/{s['id']}/appPreviews")["data"]: api("DELETE", f"/v1/appPreviews/{x['id']}", raw=True)
+  p67 = [s for s in psets if s["attributes"]["previewType"] == "IPHONE_67"]
+  PID = p67[0]["id"] if p67 else api("POST", "/v1/appPreviewSets", {"data": {"type": "appPreviewSets", "attributes": {"previewType": "IPHONE_67"}, "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
+  print("-> preview", upload("preview", PID, "preview.mp4", "video/mp4"))
+  time.sleep(20)
+  for x in api("GET", f"/v1/appScreenshotSets/{SID}/appScreenshots")["data"]: show("shot state", x["attributes"].get("assetDeliveryState"))
+  for x in api("GET", f"/v1/appPreviewSets/{PID}/appPreviews")["data"]: show("preview state", x["attributes"].get("assetDeliveryState"))
 if MODE != "submit": sys.exit(0)
 # ------------------------------------------------------------------ submit
 sub = api("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}}, raw=True)
