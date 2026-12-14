@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode: { description: "dump, apply or submit", required: true, default: "dump" }
+      build: { description: "build number to use (blank = newest)", required: false, default: "" }
 jobs:
   listing:
     runs-on: ubuntu-latest
@@ -15,6 +16,7 @@ jobs:
           ISS: ${{ secrets.APPSTORE_ISSUER_ID }}
           P8: ${{ secrets.APPSTORE_P8 }}
           MODE: ${{ inputs.mode }}
+          BUILD: ${{ inputs.build }}
         run: |
           printf '%s\n' "$P8" > ~/AuthKey_$KID.p8
           pip install --quiet pyjwt cryptography

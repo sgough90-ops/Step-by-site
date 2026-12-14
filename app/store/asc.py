@@ -53,3 +53,94 @@ for l in locs:
 pr = api("GET", f"/v1/apps/{APP}/appPriceSchedule", raw=True); show("price schedule", pr.get("data", pr))
 av = api("GET", f"/v1/apps/{APP}/appAvailabilityV2", raw=True); show("availability", (av.get("data") or {}).get("attributes") if isinstance(av.get("data"), dict) else av)
 if MODE == "dump": sys.exit(0)
+
+# ------------------------------------------------------------------ apply
+L = json.load(open("listing.json"))
+def patch(t, i, attrs, rel=None):
+    d = {"data": {"type": t, "id": i, "attributes": attrs}}
+    if rel: d["data"]["relationships"] = rel
+    return api("PATCH", f"/v1/{t}/{i}", d, raw=True)
+loc = [l for l in locs if l["attributes"]["locale"] == "en-GB"][0]
+print("-> version text", patch("appStoreVersionLocalizations", loc["id"], {k: L[k] for k in ("promotionalText", "description", "supportUrl", "marketingUrl")}).get("error", "ok"))
+print("-> copyright", patch("appStoreVersions", VID, {"copyright": L["copyright"]}).get("error", "ok"))
+iloc = [l for l in ilocs if l["attributes"]["locale"] == "en-GB"][0]
+print("-> privacy url", patch("appInfoLocalizations", iloc["id"], {"privacyPolicyUrl": L["privacyPolicyUrl"]}).get("error", "ok"))
+print("-> content rights", patch("apps", APP, {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}).get("error", "ok"))
+# age rating: nothing in any category; Kids band 6-8
+AGEID = age["data"]["id"]
+none = {k: "NONE" for k in ("alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons", "horrorOrFearThemes", "matureOrSuggestiveThemes", "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity", "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic")}
+falses = {k: False for k in ("advertising", "gambling", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance", "socialMedia", "unrestrictedWebAccess", "userGeneratedContent", "healthOrWellnessTopics", "datingAndRelationships", "sharedLocation", "socialMediaAgeRestricted")}
+attrs = dict(none, **falses, kidsAgeBand="SIX_TO_EIGHT")
+r = patch("ageRatingDeclarations", AGEID, attrs)
+if "error" in r:   # drop any field this API version doesn't know, one at a time
+    for k in list(attrs):
+        if k in r["msg"]: attrs.pop(k)
+    r = patch("ageRatingDeclarations", AGEID, attrs)
+print("-> age rating", r.get("error", "ok"))
+# review details
+rdv = dict(L["contact"], notes=L["reviewNotes"], demoAccountRequired=False)
+if isinstance(rd.get("data"), dict) and rd["data"].get("id"):
+    print("-> review detail", patch("appStoreReviewDetails", rd["data"]["id"], rdv).get("error", "ok"))
+else:
+    print("-> review detail", api("POST", "/v1/appStoreReviewDetails", {"data": {"type": "appStoreReviewDetails", "attributes": rdv, "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": VID}}}}}, raw=True).get("error", "ok"))
+# newest processed build
+BUILD = os.environ.get("BUILD")
+ok = [x for x in builds if x["attributes"]["processingState"] == "VALID" and (not BUILD or x["attributes"]["version"] == BUILD)]
+if ok:
+    print("-> build", ok[0]["attributes"]["version"], api("PATCH", f"/v1/appStoreVersions/{VID}/relationships/build", {"data": {"type": "builds", "id": ok[0]["id"]}}, raw=True).get("error", "ok"))
+# price: free, base territory UK
+pts = api("GET", f"/v1/apps/{APP}/appPricePoints?filter[territory]=GBR&limit=200")["data"]
+free = [p for p in pts if float(p["attributes"]["customerPrice"]) == 0][0]
+r = api("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {"app": {"data": {"type": "apps", "id": APP}}, "baseTerritory": {"data": {"type": "territories", "id": "GBR"}}, "manualPrices": {"data": [{"type": "appPrices", "id": "${p0}"}]}}},
+    "included": [{"type": "appPrices", "id": "${p0}", "attributes": {"startDate": None}, "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]}, raw=True)
+print("-> price free", r.get("error", "ok"))
+# countries: everywhere except the 27 EU countries
+terr = [t["id"] for t in api("GET", "/v1/territories?limit=200")["data"]]
+inc, rel = [], []
+for n, t in enumerate(terr):
+    lid = "${t%d}" % n
+    rel.append({"type": "territoryAvailabilities", "id": lid})
+    inc.append({"type": "territoryAvailabilities", "id": lid, "attributes": {"available": t not in L["eu"]}, "relationships": {"territory": {"data": {"type": "territories", "id": t}}}})
+r = api("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False}, "relationships": {"app": {"data": {"type": "apps", "id": APP}}, "territoryAvailabilities": {"data": rel}}}, "included": inc}, raw=True)
+print("-> countries", len(terr), "of which EU off", len([t for t in terr if t in L["eu"]]), r.get("error", "ok"))
+# screenshots and preview (6.7-inch iPhone): replace whatever is there
+def upload(kind, setid, path, mime=None):
+    data = open(path, "rb").read()
+    attrs = {"fileName": os.path.basename(path), "fileSize": len(data)}
+    if mime: attrs["mimeType"] = mime
+    t = "appScreenshots" if kind == "shot" else "appPreviews"
+    setrel = "appScreenshotSet" if kind == "shot" else "appPreviewSet"
+    setty = "appScreenshotSets" if kind == "shot" else "appPreviewSets"
+    a = api("POST", f"/v1/{t}", {"data": {"type": t, "attributes": attrs, "relationships": {setrel: {"data": {"type": setty, "id": setid}}}}})["data"]
+    for op in a["attributes"]["uploadOperations"]:
+        chunk = data[op["offset"]: op["offset"] + op["length"]]
+        req = urllib.request.Request(op["url"], data=chunk, method=op["method"], headers={h["name"]: h["value"] for h in op["requestHeaders"]})
+        urllib.request.urlopen(req).read()
+    api("PATCH", f"/v1/{t}/{a['id']}", {"data": {"type": t, "id": a["id"], "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+    return a["id"]
+sets = api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
+for s in sets:
+    if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67":
+        for x in api("GET", f"/v1/appScreenshotSets/{s['id']}/appScreenshots")["data"]: api("DELETE", f"/v1/appScreenshots/{x['id']}", raw=True)
+s67 = [s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_67"]
+SID = s67[0]["id"] if s67 else api("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"}, "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
+for i in range(1, 8): print("-> screenshot", i, upload("shot", SID, f"shot{i}.png"))
+psets = api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets")["data"]
+for s in psets:
+    if s["attributes"]["previewType"] == "IPHONE_67":
+        for x in api("GET", f"/v1/appPreviewSets/{s['id']}/appPreviews")["data"]: api("DELETE", f"/v1/appPreviews/{x['id']}", raw=True)
+p67 = [s for s in psets if s["attributes"]["previewType"] == "IPHONE_67"]
+PID = p67[0]["id"] if p67 else api("POST", "/v1/appPreviewSets", {"data": {"type": "appPreviewSets", "attributes": {"previewType": "IPHONE_67"}, "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]["id"]
+print("-> preview", upload("preview", PID, "preview.mp4", "video/mp4"))
+time.sleep(20)
+for x in api("GET", f"/v1/appScreenshotSets/{SID}/appScreenshots")["data"]: show("shot state", x["attributes"].get("assetDeliveryState"))
+for x in api("GET", f"/v1/appPreviewSets/{PID}/appPreviews")["data"]: show("preview state", x["attributes"].get("assetDeliveryState"))
+if MODE != "submit": sys.exit(0)
+# ------------------------------------------------------------------ submit
+sub = api("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"}, "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}}, raw=True)
+if "error" in sub:
+    sub = {"data": api("GET", f"/v1/reviewSubmissions?filter[app]={APP}&filter[state]=READY_FOR_REVIEW")["data"][0]}
+SUB = sub["data"]["id"]
+print("-> add version", api("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": SUB}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": VID}}}}}, raw=True).get("msg", "ok"))
+r = patch("reviewSubmissions", SUB, {"submitted": True})
+print("-> SUBMITTED" if "error" not in r else "-> submit failed " + r["msg"])
