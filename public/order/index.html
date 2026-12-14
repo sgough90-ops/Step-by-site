@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Step by Draw – checkout</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff4dc;color:#081130;font:700 18px/1.4 system-ui,-apple-system,sans-serif;text-align:center}
+main{max-width:380px;padding:24px}img{width:180px;height:auto}
+button{display:block;width:100%;min-height:60px;margin-top:22px;border:0;border-radius:18px;background:#081130;color:#fff;font:900 20px system-ui,-apple-system,sans-serif;box-shadow:0 6px 0 rgba(8,17,48,.25)}
+button:disabled{opacity:.45}p{margin:14px 0 0}small{display:block;margin-top:14px;font-weight:600;opacity:.7}
+</style></head><body><main>
+<img src="/img/stepbydraw-logo-1206.webp" alt="Step by Draw">
+<p id="msg">Getting Peecho's checkout ready…</p>
+<button id="go" type="button" disabled>Go to checkout</button>
+<small>You pay Peecho, our print partner. They print and deliver it.</small>
+</main>
+<script>
+/* The iPhone app can't run Peecho's checkout itself (Peecho needs a real web address), so the app uploads the PDF
+   and opens this page with the order details after the # (14 Dec 2026). */
+(function(){
+ var msg=document.getElementById('msg'),go=document.getElementById('go'),at;
+ function fail(t){msg.textContent=t||'Sorry, that didn’t work. Go back to the app and try again.';go.disabled=true}
+ try{at=JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){return fail()}
+ if(!at||!at['data-src']||!/^https:\/\/step-by\.com\//.test(at['data-src']))return fail();
+ var s=document.createElement('script');s.src='/api/peecho-button.js';s.onerror=function(){fail('Check you are online, then reload this page.')};
+ s.onload=function(){
+  if(!window.peecho||!window.peecho.attach)return fail();
+  var a=document.createElement('a');a.href='https://www.peecho.com/';a.className='peecho-print-button';a.textContent='Print';
+  Object.keys(at).forEach(function(k){if(/^data-[a-z-]+$/.test(k))a.setAttribute(k,String(at[k]))});
+  a.style.cssText='position:absolute;left:-9999px;top:0';document.body.appendChild(a);window.peecho.attach();
+  if(!/peecho-btn-okay/.test(a.className))return fail('Peecho can’t print this one. Go back to the app and try again.');
+  msg.textContent='Your print is ready.';go.disabled=false;go.onclick=function(){window.peecho.send(a)};
+ };document.head.appendChild(s);
+})();
+</script></body></html>

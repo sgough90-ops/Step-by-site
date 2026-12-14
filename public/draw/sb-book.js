@@ -963,6 +963,10 @@ function order(){if(!PDF)return;var P=PEECHO[KIND.id]||PEECHO.book,when=new Date
   var mm=KIND.mm,at={'data-src':j.src,'data-filetype':'pdf','data-width':mm[0],'data-height':mm[1],'data-pages':KIND.id==='book'?PDF.pages:1,
    'data-offering':P.offering,'data-currency':'GBP','data-locale':'en_EN','data-reference':ref,'data-title':PDF.title,
    'data-style':'false','data-tooltip-disabled':'true','data-redirect-cancel':SITE+'/draw/','data-redirect-thankyou':SITE+'/draw/'};
+  if(window.SB_APP){/* the app: Peecho's checkout needs a real web address, so finish on step-by.com/order/ in Safari */
+   try{localStorage.setItem('sbPeechoLast',JSON.stringify({ref:ref,kind:KIND.id,ticked:when,file:j.src}))}catch(e){}
+   window.open('https://step-by.com/order/#'+encodeURIComponent(JSON.stringify(at)),'_blank');
+   orderBusy('Peecho\u2019s checkout is opening in Safari','Pay there, then come back to the app.');return}
   Object.keys(at).forEach(function(k){a.setAttribute(k,String(at[k]))});a.style.cssText='position:absolute;left:-9999px;top:0';
   document.body.appendChild(a);window.peecho.attach();
   if(!/peecho-btn-okay/.test(a.className))throw new Error('Peecho can\u2019t print this '+KIND.noun+' ('+(a.title||'no matching product')+')');
