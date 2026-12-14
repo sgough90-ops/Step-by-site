@@ -103,6 +103,16 @@ for n, t in enumerate(terr):
     inc.append({"type": "territoryAvailabilities", "id": lid, "attributes": {"available": t not in L["eu"]}, "relationships": {"territory": {"data": {"type": "territories", "id": t}}}})
 r = api("POST", "/v2/appAvailabilities", {"data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": False}, "relationships": {"app": {"data": {"type": "apps", "id": APP}}, "territoryAvailabilities": {"data": rel}}}, "included": inc}, raw=True)
 print("-> countries", len(terr), "of which EU off", len([t for t in terr if t in L["eu"]]), r.get("error", "ok"))
+if r.get("error") == 409:   # already set up: change the ones that differ
+    avid = api("GET", f"/v1/apps/{APP}/appAvailabilityV2")["data"]["id"]
+    url = f"/v2/appAvailabilities/{avid}/territoryAvailabilities?include=territory&limit=200"
+    while url:
+        page = api("GET", url)
+        for ta in page["data"]:
+            tid = ta["relationships"]["territory"]["data"]["id"]; want = tid not in L["eu"]
+            if ta["attributes"].get("available") != want:
+                print("   ", tid, "->", want, api("PATCH", f"/v1/territoryAvailabilities/{ta['id']}", {"data": {"type": "territoryAvailabilities", "id": ta["id"], "attributes": {"available": want}}}, raw=True).get("error", "ok"))
+        url = page.get("links", {}).get("next")
 # screenshots and preview (6.7-inch iPhone): replace whatever is there
 SKIP = os.environ.get("SKIP_MEDIA") == "1"
 def upload(kind, setid, path, mime=None):
