@@ -14,6 +14,9 @@
   ['touchstart','touchend','pointerup','click','keydown'].forEach(function(t){document.addEventListener(t,wake,true)});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(wake,50)});
   window.addEventListener('pageshow',wake);window.addEventListener('focus',wake);
+  /* after the camera there's often no new tap before a Make it live film starts, so also check every second */
+  document.addEventListener('change',function(){setTimeout(wake,300);setTimeout(wake,1500)},true);
+  setInterval(function(){if(!document.hidden)for(var i=0;i<all.length;i++)if(all[i].state!=='running'&&all[i].state!=='closed'){wake();break}},1000);
   window.SB_AUDIO={list:all,wake:wake};
   /* test notes to step-by.com/api/app-log while testing (sound states and errors only) */
   var sent=0,last='';
