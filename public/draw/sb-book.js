@@ -24,6 +24,7 @@ var NAVY='#081130',CREAM='#FFF8E7',GREY='#6b7079';
 var FONT='"Arial Rounded MT Bold","Arial Rounded MT",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
 var UIFONT='-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
 var PDF_BUTTON=true;
+var SAVE_LINK=false; /* 14 Dec 2026: Stuart said remove the "Save the PDF instead" link before launch (ordering through Peecho stays) */
 var MM=210,DPI=300,PX=Math.round(MM/25.4*DPI),MINPAGES=24,THUMB=420;
 var COLS=[{c:'#FFC531',n:'Yellow'},{c:'#E5392B',n:'Red'},{c:'#2F7BF5',n:'Blue'},{c:'#3FA535',n:'Green'},{c:'#8B5CF6',n:'Purple'}];
 var DEFCOL={animals:'#3FA535',vehicles:'#2F7BF5',house:'#E5392B',all:'#FFC531',own:'#2F7BF5',numbers:'#8B5CF6'},MAXDRAW=98;
@@ -939,7 +940,7 @@ function orderFoot(f){var seen=allSeen();
   '<label class="bkagree'+(seen?'':' off')+'"><input type="checkbox" id="bkagree"'+(seen?'':' disabled')+'><span>I have checked every page. The printed '+esc(KIND.noun)+' will look like this preview, and making sure it is right is my responsibility.</span></label>'+
   '<button class="bkbtn" id="bkorder" type="button" disabled>Order the '+esc(KIND.noun)+'</button>'+
   '<p class="bksmall">You pay Peecho, our print partner, at their checkout. They print and post it. Your '+esc(KIND.noun)+' file is sent to them only when you press Order.</p>'+
-  (PDF_BUTTON?'<p class="bksmall"><button class="bklink" id="bksave" type="button">Save the PDF instead</button></p>':'');
+  (SAVE_LINK?'<p class="bksmall"><button class="bklink" id="bksave" type="button">Save the PDF instead</button></p>':'');
  var ck=G('bkagree'),ob=G('bkorder');ck.onchange=function(){ob.disabled=!ck.checked};ob.onclick=function(){if(ck.checked)order()};
  if(G('bksave'))G('bksave').onclick=savePdf;
  if(!seen){var nx=G('bknx');if(nx&&!nx._sbo){nx._sbo=1;nx.addEventListener('click',function(){setTimeout(function(){if(PDF&&allSeen())pdfFoot()},0)})}
