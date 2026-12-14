@@ -1,0 +1,21 @@
+# App Store listing for Step by Draw (14 Dec 2026): run by hand from the Actions tab or by Claude.
+name: App Store listing
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "dump, apply or submit", required: true, default: "dump" }
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Listing
+        env:
+          KID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISS: ${{ secrets.APPSTORE_ISSUER_ID }}
+          P8: ${{ secrets.APPSTORE_P8 }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          printf '%s\n' "$P8" > ~/AuthKey_$KID.p8
+          pip install --quiet pyjwt cryptography
+          cd app/store && python3 asc.py
