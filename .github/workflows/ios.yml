@@ -55,6 +55,15 @@ jobs:
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' ios/App/App.xcodeproj/project.pbxproj
           grep -n "platform :ios" ios/App/Podfile
           npx cap sync ios
+          # Sound plays even with the silent switch on (Make it move films and the Studio use Web Audio, which iOS mutes otherwise)
+          python3 - <<'PY'
+          p='ios/App/App/AppDelegate.swift'; s=open(p).read()
+          s=s.replace('import Capacitor','import Capacitor\nimport AVFoundation',1)
+          s=s.replace('// Override point for customization after application launch.','try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])\n        try? AVAudioSession.sharedInstance().setActive(true)',1)
+          assert 'setCategory(.playback' in s, 'AppDelegate not patched'
+          open(p,'w').write(s)
+          PY
+          grep -n "AVAudioSession" ios/App/App/AppDelegate.swift
           ls ios/App
 
       - name: App settings (permissions, portrait, icon)

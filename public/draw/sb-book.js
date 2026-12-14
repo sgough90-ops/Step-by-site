@@ -24,7 +24,9 @@ var NAVY='#081130',CREAM='#FFF8E7',GREY='#6b7079';
 var FONT='"Arial Rounded MT Bold","Arial Rounded MT",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
 var UIFONT='-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
 var PDF_BUTTON=true;
-var SAVE_LINK=false; /* 14 Dec 2026: Stuart said remove the "Save the PDF instead" link before launch (ordering through Peecho stays) */
+var SAVE_LINK=false;
+/* the iPhone app runs from capacitor://localhost, which Peecho can't send people back to: use the real site (14 Dec 2026) */
+var SITE=/^https?:/.test(location.origin)?location.origin:'https://step-by.com'; /* 14 Dec 2026: Stuart said remove the "Save the PDF instead" link before launch (ordering through Peecho stays) */
 var MM=210,DPI=300,PX=Math.round(MM/25.4*DPI),MINPAGES=24,THUMB=420;
 var COLS=[{c:'#FFC531',n:'Yellow'},{c:'#E5392B',n:'Red'},{c:'#2F7BF5',n:'Blue'},{c:'#3FA535',n:'Green'},{c:'#8B5CF6',n:'Purple'}];
 var DEFCOL={animals:'#3FA535',vehicles:'#2F7BF5',house:'#E5392B',all:'#FFC531',own:'#2F7BF5',numbers:'#8B5CF6'},MAXDRAW=98;
@@ -960,7 +962,7 @@ function order(){if(!PDF)return;var P=PEECHO[KIND.id]||PEECHO.book,when=new Date
   var a=document.createElement('a');a.href='https://www.peecho.com/';a.className='peecho-print-button';a.textContent='Print';
   var mm=KIND.mm,at={'data-src':j.src,'data-filetype':'pdf','data-width':mm[0],'data-height':mm[1],'data-pages':KIND.id==='book'?PDF.pages:1,
    'data-offering':P.offering,'data-currency':'GBP','data-locale':'en_EN','data-reference':ref,'data-title':PDF.title,
-   'data-style':'false','data-tooltip-disabled':'true','data-redirect-cancel':location.origin+'/draw/','data-redirect-thankyou':location.origin+'/draw/'};
+   'data-style':'false','data-tooltip-disabled':'true','data-redirect-cancel':SITE+'/draw/','data-redirect-thankyou':SITE+'/draw/'};
   Object.keys(at).forEach(function(k){a.setAttribute(k,String(at[k]))});a.style.cssText='position:absolute;left:-9999px;top:0';
   document.body.appendChild(a);window.peecho.attach();
   if(!/peecho-btn-okay/.test(a.className))throw new Error('Peecho can\u2019t print this '+KIND.noun+' ('+(a.title||'no matching product')+')');
