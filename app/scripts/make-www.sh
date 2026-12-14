@@ -42,4 +42,14 @@ i = s.index("<body>") + len("<body>")
 open(p, "w").write(s[:i] + card + s[i:])
 PY
 
+# Full photo library for "choose a photo" (14 Dec 2026), and a little more room under the status bar on every
+# page (the top buttons sat too close to the time and battery): +10px on top of the phone's own safe area.
+cp app-photos.js www/app-photos.js
+for f in www/index.html www/draw/index.html; do
+  sed -i.bak 's#<script>window.SB_APP="ios"</script>#<script>window.SB_APP="ios"</script><script src="/app-photos.js"></script>#' "$f" && rm "$f.bak"
+done
+for f in www/index.html www/draw/index.html www/draw/*.js; do
+  sed -i.bak -e 's#env(safe-area-inset-top,0px)#calc(env(safe-area-inset-top,0px) + 10px)#g' -e 's#env(safe-area-inset-top)#calc(env(safe-area-inset-top) + 10px)#g' "$f" && rm "$f.bak"
+done
+
 echo "www ready: $(du -sh www | cut -f1)"
