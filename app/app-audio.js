@@ -18,14 +18,4 @@
   document.addEventListener('change',function(){setTimeout(wake,300);setTimeout(wake,1500)},true);
   setInterval(function(){if(!document.hidden)for(var i=0;i<all.length;i++)if(all[i].state!=='running'&&all[i].state!=='closed'){wake();break}},1000);
   window.SB_AUDIO={list:all,wake:wake};
-  /* test notes to step-by.com/api/app-log while testing (sound states and errors only) */
-  var sent=0,last='';
-  function note(what){if(sent>=40)return;var t=what+' | '+location.pathname+' | ac:'+all.map(function(a){return a.state+'@'+(a.currentTime||0).toFixed(1)}).join(',')+' | sess:'+(navigator.audioSession?navigator.audioSession.type:'none');
-    if(t===last)return;last=t;sent++;try{fetch('https://step-by.com/api/app-log',{method:'POST',headers:{'Content-Type':'text/plain'},body:t}).catch(function(){})}catch(e){}}
-  window.SB_AUDIO.note=note;
-  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button,[role=button],a');
-    var n=b?(b.id||b.getAttribute('aria-label')||b.className||'').toString().slice(0,40):'tap';setTimeout(function(){note('tap '+n)},1500)},true);
-  window.addEventListener('error',function(e){note('error '+(e.message||'')+' '+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
-  window.addEventListener('unhandledrejection',function(e){var r=e.reason;note('reject '+(r&&(r.name+' '+r.message)||String(r)).slice(0,200))});
-  note('start '+navigator.userAgent.replace(/^.*?\(/,'(').slice(0,90));
 })();

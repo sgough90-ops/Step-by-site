@@ -58,6 +58,7 @@ export default {
     // kept a day, so Claude can see what goes wrong on the phone without a Mac.
     if (url.pathname === '/api/app-log' && env.PRINT_FILES) {
       if (request.method === 'POST') {
+        return new Response('Off', { status: 410 });   // test notes switched off for the App Store version (14 Dec 2026)
         if ((request.headers.get('Origin') || '') !== APP_ORIGIN) return new Response('No', { status: 403 });
         const t = (await request.text()).slice(0, 4000);
         await env.PRINT_FILES.put('applog:' + Date.now() + ':' + Math.random().toString(36).slice(2, 6), t, { expirationTtl: 86400 });
