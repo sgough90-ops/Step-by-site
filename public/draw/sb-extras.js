@@ -528,7 +528,8 @@ function buildHome(){var s=G('sstudio'),head=G('sshead');if(!s||!head)return fal
  [].forEach.call(box.querySelectorAll('.t'),function(b){b.onclick=function(){clickSet(b.getAttribute('data-set'))}});
  [].forEach.call(box.querySelectorAll('.bt'),function(b){b.onclick=proxy(b.getAttribute('data-p'))});
  s.classList.add('sb9');return true}
-if(!buildHome()){var bh0=0,bht=setInterval(function(){if(buildHome()||++bh0>80)clearInterval(bht)},150)}
+/* 14 Dec 2026: if the nine tiles can't be built, show the old home after all (class sbx lifts the hide rule in index.html) */
+if(!buildHome()){var bh0=0,bht=setInterval(function(){if(buildHome())clearInterval(bht);else if(++bh0>80){clearInterval(bht);var s0=G('sstudio');if(s0)s0.classList.add('sbx')}},150)}
 
 /* ================================================================ 8. pencil colouring: every coloured area gets a pencil grain
    (paper flecks showing through and darker strokes, all at one slant), like real colouring pencils. Outlines stay smooth.

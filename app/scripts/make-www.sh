@@ -30,4 +30,16 @@ for f in www/index.html www/draw/index.html; do
   sed -i.bak 's#<base href="/">#<base href="/"><script>window.SB_APP="ios"</script>#' "$f" && rm "$f.bak"
 done
 
+# Logo card when the app opens (14 Dec 2026): carries on from iOS's opening screen (same cream, same logo, same
+# place: the logo is 1000 of 2732 px of the screen's height there), covers the page while it gets ready, then fades.
+CARD='<div id="sbsplash" style="position:fixed;inset:0;z-index:2147483647;background:#fff4dc;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease"><img src="img/stepbydraw-logo-1206.webp" alt="" style="width:36.6vh;height:auto"></div><script>(function(){var t0=Date.now();function hide(){var s=document.getElementById("sbsplash");if(!s)return;setTimeout(function(){s.style.opacity="0";setTimeout(function(){s.remove()},400)},Math.max(0,700-(Date.now()-t0)))}if(document.readyState==="complete")hide();else addEventListener("load",hide);setTimeout(hide,3000)})()</script>'
+python3 - "$CARD" <<'PY'
+import sys
+card = sys.argv[1]
+p = "www/index.html"
+s = open(p).read()
+i = s.index("<body>") + len("<body>")
+open(p, "w").write(s[:i] + card + s[i:])
+PY
+
 echo "www ready: $(du -sh www | cut -f1)"

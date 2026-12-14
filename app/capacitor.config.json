@@ -2,7 +2,7 @@
   "appId": "com.frictionlesstech.stepbydraw",
   "appName": "Step by Draw",
   "webDir": "www",
-  "backgroundColor": "#ffffff",
+  "backgroundColor": "#fff4dc",
   "ios": {
     "contentInset": "never",
     "allowsLinkPreview": false,
