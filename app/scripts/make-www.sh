@@ -44,9 +44,10 @@ PY
 
 # Full photo library for "choose a photo" (14 Dec 2026), and a little more room under the status bar on every
 # page (the top buttons sat too close to the time and battery): +10px on top of the phone's own safe area.
-# Web Audio plays through the silent switch too (iOS 17+)
+# Web Audio: plays through the silent switch (iOS 17+) and is woken after the camera etc. (app-audio.js)
+cp app-audio.js www/app-audio.js
 for f in www/index.html www/draw/index.html; do
-  sed -i.bak 's#<script>window.SB_APP="ios"</script>#<script>window.SB_APP="ios";try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}</script>#' "$f" && rm "$f.bak"
+  sed -i.bak 's#<script>window.SB_APP="ios"</script>#<script>window.SB_APP="ios"</script><script src="/app-audio.js"></script>#' "$f" && rm "$f.bak"
 done
 # (Photos/Files chooser removed 14 Dec 2026: the iPhone's own menu with camera, library and files is back.)
 for f in www/index.html www/draw/index.html www/draw/*.js; do

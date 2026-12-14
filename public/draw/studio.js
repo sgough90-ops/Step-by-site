@@ -47,7 +47,7 @@
   var IMG = {}, AC = null, BUF = {};
   function img(src) { if (!IMG[src]) IMG[src] = new Promise(function (res, rej) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { delete IMG[src]; rej(new Error(src)); }; i.src = src; }); return IMG[src]; }
   function photo(k) { return img(BASE + "bg/" + k + ".jpg?v=" + VER); }
-  function actx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) try { AC = new C(); } catch (e) { AC = null; } } if (AC && AC.state === "suspended") try { AC.resume(); } catch (e) {} return AC; }
+  function actx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) try { AC = new C(); } catch (e) { AC = null; } } if (AC && AC.state !== "running" && AC.state !== "closed") try { AC.resume(); } catch (e) {} return AC; }
   function snd(n) {
     var a = actx(); if (!a) return Promise.resolve(null);
     if (!BUF[n]) { BUF[n] = fetch(BASE + "snd/" + n + ".mp3?v=" + VER).then(function (r) { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(function (ab) { return new Promise(function (res, rej) { var p = a.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }); BUF[n].catch(function () { delete BUF[n]; }); }

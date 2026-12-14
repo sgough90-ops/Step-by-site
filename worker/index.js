@@ -54,6 +54,20 @@ async function getPdf(id, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // 14 Dec 2026: short-lived test notes from the iPhone app (sound states and errors only, nothing personal),
+    // kept a day, so Claude can see what goes wrong on the phone without a Mac.
+    if (url.pathname === '/api/app-log' && env.PRINT_FILES) {
+      if (request.method === 'POST') {
+        if ((request.headers.get('Origin') || '') !== APP_ORIGIN) return new Response('No', { status: 403 });
+        const t = (await request.text()).slice(0, 4000);
+        await env.PRINT_FILES.put('applog:' + Date.now() + ':' + Math.random().toString(36).slice(2, 6), t, { expirationTtl: 86400 });
+        return new Response('ok', { headers: cors(APP_ORIGIN) });
+      }
+      const l = await env.PRINT_FILES.list({ prefix: 'applog:' });
+      const out = [];
+      for (const k of l.keys.slice(-60)) out.push(k.name.split(':')[1] + ' ' + (await env.PRINT_FILES.get(k.name)));
+      return new Response(out.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname === '/api/print-file') {
       if (request.method === 'OPTIONS') {
         const o = request.headers.get('Origin') || '';

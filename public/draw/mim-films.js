@@ -1096,7 +1096,7 @@
   var AC = null, AUD = {}, AUDB = {}, REC = null, ARM = false, PEND = {};
   function actx(wake) {
     if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) { try { AC = new C(); } catch (e) { AC = null; } } }
-    if (AC && wake && AC.state === "suspended") { try { AC.resume(); } catch (e) {} }
+    if (AC && wake && AC.state !== "running" && AC.state !== "closed") { try { AC.resume(); } catch (e) {} }
     return AC;
   }
   function audioBuf(k, t) {
@@ -1154,7 +1154,7 @@
   }
   /* a hiccup in the download: pause the recording and its sound together, so they stay in step */
   function recWaiting() { if (REC && !REC.paused) { try { REC.mr.pause(); if (AC) AC.suspend(); } catch (e) {} REC.paused = true; } }
-  function recEnd() { var R = REC; REC = null; ARM = false; if (!R) return; R.keep = true; try { if (AC && AC.state === "suspended") AC.resume(); R.mr.stop(); } catch (e) {} }
+  function recEnd() { var R = REC; REC = null; ARM = false; if (!R) return; R.keep = true; try { if (AC && AC.state !== "running" && AC.state !== "closed") AC.resume(); R.mr.stop(); } catch (e) {} }
   function recDrop() { var R = REC; REC = null; ARM = false; if (!R) return; R.keep = false; try { R.mr.stop(); } catch (e) {} }
 
   /* the camera button: the existing Make it move with a photo of the child's own drawing, from the button that
