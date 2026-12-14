@@ -11,11 +11,15 @@
 //   (PEECHO_BUTTON_KEY), pasted in by Stuart, so it is not written in the code.
 const DAY = 86400, KEEP = 30 * DAY, PIECE = 20 * 1024 * 1024, MAXPDF = 95 * 1024 * 1024;
 const ID = /^\/print-file\/([a-f0-9]{32})\.pdf$/;
+// 14 Dec 2026: the iPhone app (App Store) runs from capacitor://localhost, so it may send print PDFs here too.
+const APP_ORIGIN = 'capacitor://localhost';
+const OK_ORIGIN = /^(https:\/\/(www\.)?step-by\.com|capacitor:\/\/localhost)$/;
+const cors = o => (o === APP_ORIGIN ? { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin' } : {});
 
 async function savePdf(request, env) {
   if (!env.PRINT_FILES) return new Response('Not set up', { status: 503 });
   const origin = request.headers.get('Origin') || '';
-  if (origin && !/^https:\/\/(www\.)?step-by\.com$/.test(origin)) return new Response('Not allowed', { status: 403 });
+  if (origin && !OK_ORIGIN.test(origin)) return new Response('Not allowed', { status: 403 });
   const len = Number(request.headers.get('Content-Length') || 0);
   if (len > MAXPDF) return new Response('Too big', { status: 413 });
   const buf = await request.arrayBuffer();
@@ -29,7 +33,7 @@ async function savePdf(request, env) {
   }
   await env.PRINT_FILES.put(id, JSON.stringify({ n, size: buf.byteLength }), { expirationTtl: KEEP });
   const url = new URL('/print-file/' + id + '.pdf', 'https://step-by.com').toString();
-  return Response.json({ src: url }, { headers: { 'Cache-Control': 'no-store' } });
+  return Response.json({ src: url }, { headers: { 'Cache-Control': 'no-store', ...cors(origin) } });
 }
 
 async function getPdf(id, env) {
@@ -51,6 +55,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/print-file') {
+      if (request.method === 'OPTIONS') {
+        const o = request.headers.get('Origin') || '';
+        if (o !== APP_ORIGIN) return new Response(null, { status: 204 });
+        return new Response(null, { status: 204, headers: { ...cors(o),
+          'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
+      }
       if (request.method !== 'POST') return new Response('Use POST', { status: 405 });
       return savePdf(request, env);
     }
