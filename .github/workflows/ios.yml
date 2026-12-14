@@ -85,6 +85,26 @@ jobs:
           printf '%s\n' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.APPSTORE_KEY_ID }}.p8
           head -1 ~/.appstoreconnect/private_keys/AuthKey_*.p8 | grep -q "BEGIN PRIVATE KEY" && echo "Key file looks right"
 
+      - name: Check the Apple key works
+        env:
+          KID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISS: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography || python3 -m pip install --quiet pyjwt cryptography
+          python3 - <<'PY'
+          import os, time, jwt, urllib.request, urllib.error
+          kid, iss = os.environ["KID"], os.environ["ISS"]
+          key = open(os.path.expanduser(f"~/.appstoreconnect/private_keys/AuthKey_{kid}.p8")).read()
+          tok = jwt.encode({"iss": iss, "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                           key, algorithm="ES256", headers={"kid": kid, "typ": "JWT"})
+          for path in ["/v1/apps?limit=1", "/v1/certificates?limit=5"]:
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + tok})
+              try:
+                  r = urllib.request.urlopen(req); print(path, r.status, r.read()[:300])
+              except urllib.error.HTTPError as e:
+                  print(path, e.code, e.read()[:300])
+          PY
+
       - name: Build (archive)
         working-directory: app/ios/App
         run: |
