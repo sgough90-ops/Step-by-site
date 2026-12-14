@@ -71,9 +71,9 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$P"
           pb "Delete :UIRequiresFullScreen"
           /usr/libexec/PlistBuddy -c "Add :UIRequiresFullScreen bool true" "$P"
-          # App icon: 1024x1024, no transparency (temporary: the current logo until the new one is ready)
+          # App icon: 1024x1024, no transparency (Step by Draw logo on paper cream, chosen 14 Dec 2026)
           ICON=App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
-          sips -z 1024 1024 ../../../public/icon-512.png --out "$ICON"
+          cp ../../icon-1024.png "$ICON"
           sips -s hasAlpha "$ICON" || true
           # iPhone only (no iPad), set on the app itself so the Capacitor libraries keep their own settings
           sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' App.xcodeproj/project.pbxproj
