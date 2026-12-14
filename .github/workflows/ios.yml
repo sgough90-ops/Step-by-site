@@ -97,10 +97,11 @@ jobs:
           test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
 
       - name: Sign and upload to TestFlight
+        shell: bash
         run: |
           python3 - <<'PY'
           import os, plistlib
-          plistlib.dump({"method": "app-store-connect", "destination": "upload", "teamID": os.environ["TEAM_ID"],
+          plistlib.dump({"method": "app-store-connect", "destination": "export", "teamID": os.environ["TEAM_ID"],
                          "signingStyle": "automatic", "uploadSymbols": True, "manageAppVersionAndBuildNumber": False},
                         open(os.environ["RUNNER_TEMP"] + "/export.plist", "wb"))
           PY
@@ -110,4 +111,7 @@ jobs:
             -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${{ secrets.APPSTORE_KEY_ID }}.p8 \
             -authenticationKeyID ${{ secrets.APPSTORE_KEY_ID }} \
             -authenticationKeyIssuerID ${{ secrets.APPSTORE_ISSUER_ID }}
+          ls -la "$RUNNER_TEMP/export"
+          xcrun altool --upload-app -f "$RUNNER_TEMP/export/App.ipa" -t ios \
+            --apiKey ${{ secrets.APPSTORE_KEY_ID }} --apiIssuer ${{ secrets.APPSTORE_ISSUER_ID }}
           echo "Uploaded build ${{ github.run_number }} (version $APP_VERSION). Apple takes 5-30 minutes to process it for TestFlight."
