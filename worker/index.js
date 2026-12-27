@@ -92,7 +92,9 @@ async function drawPage(slug, url, request, env) {
       const top = held.subarray(0, 65536), i = find(top, H), j = i < 0 ? -1 : find(top, B);
       if (j < 0) { if (held.length > 65536) { done = true; c.enqueue(held); } return; }
       done = true;
-      c.enqueue(held.slice(0, i)); c.enqueue(enc.encode(head)); c.enqueue(held.slice(i, j)); c.enqueue(enc.encode(words)); c.enqueue(held.slice(j));
+      c.enqueue(held.slice(0, i)); c.enqueue(enc.encode(head));
+      // the home page's own title sits between <!--home--> marks near the top of the app page: not wanted here
+      c.enqueue(enc.encode(new TextDecoder().decode(held.slice(i, j)).replace(/<!--home-->[\s\S]*?<!--\/home-->/, ''))); c.enqueue(enc.encode(words)); c.enqueue(held.slice(j));
     },
     flush(c) { if (!done && held.length) c.enqueue(held); }
   });

@@ -29,6 +29,7 @@ Every step-by.com/draw/<drawing> page carries its own words for parents and Goog
 drawings), folded behind a small round arrow under the steps. `tools/seo-pages/words.py` makes them from the wording stored with
 each drawing: after adding or changing drawings run extract.py + build.py, then `words_extract.py` and `words.py drawings.json`.
 `worker/index.js` puts them in the page, `draw/sb-words.js` shows them. Website only: the iPhone app leaves them out.
+Google reads only the first 2 MB of a page and the app page is about 3.8 MB, so titles, descriptions and words must stay near the top.
 
 ## Make it move kit films (6 Dec 2026)
 `public/draw/mim-kit.js` plays a film put together on the device: a place photo (`public/mim-kit/bg/`), the child's own
