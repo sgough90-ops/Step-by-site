@@ -8,8 +8,7 @@ data.json lists every drawing (written by extract.py from the app page). Writes 
                       screen as you tap around, and gives each screen its own page title and description for Google
   sitemap.xml         every address
 
-INDEX: while False the sitemap is still written but Google stays blocked (robots.txt and the app's noindex tag).
-At launch see the README.
+Google has been allowed in since 27 Dec 2026 (see the README).
 """
 import json, os, re, sys
 from collections import Counter

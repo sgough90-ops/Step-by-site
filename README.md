@@ -21,8 +21,8 @@ address and page title follow the screen, and the browser's back and forward but
 `draw/sb-routes.js` and `sitemap.xml` are written by `tools/seo-pages/build.py <data.json>`;
 `tools/seo-pages/extract.py` (run from a scratch folder) writes data.json from the app page. The addresses are served by `worker/index.js` (any /draw/<name> with no file gets the app page). Rerun both after adding,
 renaming or removing drawings, so new drawings get an address.
-Google is still blocked until launch (robots.txt and the app's noindex tag). At launch: allow in robots.txt, add
-`Sitemap: https://step-by.com/sitemap.xml`, and remove the app's noindex tag.
+Google has been allowed in since 27 Dec 2026 (robots.txt allows everything and lists the sitemap; the noindex tags are gone,
+except on the checkout page and the parents' print PDFs, which stay out of Google).
 
 ## Make it move kit films (6 Dec 2026)
 `public/draw/mim-kit.js` plays a film put together on the device: a place photo (`public/mim-kit/bg/`), the child's own
