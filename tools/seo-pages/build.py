@@ -58,7 +58,7 @@ for it in items:
     sets[it['set']] = [ss, '%s drawings for kids – easy step by step | Step by Draw' % it['setName'],
                        'Free, easy step-by-step drawings for kids: %s. Each drawing starts from %s. No ads, no sign-up.' % (
                            it['setName'], 'its letter' if it['k'] != '09' else 'its number')]
-    drawings[it['key']] = [it['slug'], it['set'], 'How to draw %s – easy step by step for kids | Step by Draw' % a,
+    drawings[it['key']] = [it['slug'], it['set'], 'How to draw %s – easy step by step for kids | Step by Draw' % (a + (' from the number ' + it['letter'] if '-number-' in it['slug'] else '')),
                            'Draw %s in %d easy steps, starting from %s (%s). Free for kids, no ads, no sign-up.' % (a, it['steps'], start, it['t'])]
 
 # ---------------------------------------------------------------- the app's address keeper

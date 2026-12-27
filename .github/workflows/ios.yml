@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['app/**', 'public/**', '.github/workflows/ios.yml', '!app/store/**']
+    paths: ['app/**', 'public/**', '.github/workflows/ios.yml', '!app/store/**', '!public/words/**', '!public/img/draw/**', '!public/sitemap.xml', '!public/robots.txt', '!public/_headers', '!public/_redirects']
 
 concurrency:
   group: ios-build

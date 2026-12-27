@@ -1,0 +1,3 @@
+# The raw word files are only for the app page to read; the pages themselves are what Google should list.
+/words/*
+  X-Robots-Tag: noindex

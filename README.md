@@ -24,6 +24,12 @@ renaming or removing drawings, so new drawings get an address.
 Google has been allowed in since 27 Dec 2026 (robots.txt allows everything and lists the sitemap; the noindex tags are gone,
 except on the checkout page and the parents' print PDFs, which stay out of Google).
 
+## The words under each drawing (27 Dec 2026)
+Every step-by.com/draw/<drawing> page carries its own words for parents and Google (what it is, what you need, the steps, four more
+drawings), folded behind a small round arrow under the steps. `tools/seo-pages/words.py` makes them from the wording stored with
+each drawing: after adding or changing drawings run extract.py + build.py, then `words_extract.py` and `words.py drawings.json`.
+`worker/index.js` puts them in the page, `draw/sb-words.js` shows them. Website only: the iPhone app leaves them out.
+
 ## Make it move kit films (6 Dec 2026)
 `public/draw/mim-kit.js` plays a film put together on the device: a place photo (`public/mim-kit/bg/`), the child's own
 cut-out drawing moved as one piece, and the shared vidIQ sound kit (`public/mim-kit/snd/`), ending on `mim-kit/end.jpg`.

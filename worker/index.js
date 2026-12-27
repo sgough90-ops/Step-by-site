@@ -51,6 +51,54 @@ async function getPdf(id, env) {
     'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
 }
 
+// 27 Dec 2026: step-by.com/draw/<name> is the app page with that drawing's own title, description and words already in it,
+// so Google can read them (public/words/<name>.json, made by tools/seo-pages/words.py; draw/sb-words.js shows them behind
+// a small arrow). If anything is missing, the plain app page is sent, as before.
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+async function drawPage(slug, url, request, env) {
+  const h = new Headers(request.headers);
+  h.delete('If-None-Match'); h.delete('If-Modified-Since'); h.delete('Range');
+  const [app, wr] = await Promise.all([
+    env.ASSETS.fetch(new Request(new URL('/draw/', url), { method: request.method, headers: h })),
+    env.ASSETS.fetch(new Request(new URL('/words/' + slug + '.json', url)))]);
+  let w = null;
+  if (wr.ok) { try { w = await wr.json(); } catch (e) { w = null; } }
+  const headers = new Headers(app.headers);
+  if (!app.ok || !app.body || !w) return new Response(app.body, { status: 200, headers });
+  // one tag for the app page and the words together, so browsers can keep their copy until either changes
+  const tag = (headers.get('ETag') || '').replace(/^W\//, '').replace(/"/g, '');
+  headers.delete('Content-Length');
+  if (tag) {
+    const mine = tag + '-' + w.v;
+    headers.set('ETag', 'W/"' + mine + '"');
+    if ((request.headers.get('If-None-Match') || '').includes(mine)) {
+      app.body.cancel();
+      return new Response(null, { status: 304, headers });
+    }
+  }
+  const page = 'https://step-by.com/draw/' + slug;
+  const head = '<title>' + esc(w.t) + '</title><meta name="description" content="' + esc(w.d) + '"><link rel="canonical" href="' + page + '">' +
+    '<meta property="og:title" content="' + esc(w.t) + '"><meta property="og:description" content="' + esc(w.d) + '"><meta property="og:url" content="' + page + '">' +
+    (w.p ? '<meta property="og:image" content="https://step-by.com' + esc(w.p) + '">' : '');
+  const words = w.h ? '<div id="sbwords" data-slug="' + slug + '" style="position:fixed;inset:0;visibility:hidden;overflow:hidden">' + w.h + '</div>' : '';
+  // only the first few KB are looked at; the rest of the page streams straight through
+  const enc = new TextEncoder(), H = enc.encode('<head>'), B = enc.encode('<body>');
+  const find = (buf, pat) => { outer: for (let i = 0; i + pat.length <= buf.length; i++) { for (let j = 0; j < pat.length; j++) if (buf[i + j] !== pat[j]) continue outer; return i + pat.length; } return -1; };
+  let held = new Uint8Array(0), done = false;
+  const ts = new TransformStream({
+    transform(chunk, c) {
+      if (done) return c.enqueue(chunk);
+      const n = new Uint8Array(held.length + chunk.length); n.set(held); n.set(chunk, held.length); held = n;
+      const top = held.subarray(0, 65536), i = find(top, H), j = i < 0 ? -1 : find(top, B);
+      if (j < 0) { if (held.length > 65536) { done = true; c.enqueue(held); } return; }
+      done = true;
+      c.enqueue(held.slice(0, i)); c.enqueue(enc.encode(head)); c.enqueue(held.slice(i, j)); c.enqueue(enc.encode(words)); c.enqueue(held.slice(j));
+    },
+    flush(c) { if (!done && held.length) c.enqueue(held); }
+  });
+  return new Response(app.body.pipeThrough(ts), { status: 200, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -86,10 +134,8 @@ export default {
       if (!/^[A-Za-z0-9_-]+$/.test(key)) return new Response('/* Peecho not set up yet */', { status: 503, headers: { 'Content-Type': 'text/javascript' } });
       return Response.redirect('https://d3aln0nj58oevo.cloudfront.net/button/script/' + key + '.js', 302);
     }
-    if (/^\/draw\/[a-z0-9-]+\/?$/.test(url.pathname)) {
-      const app = await env.ASSETS.fetch(new Request(new URL('/draw/', url), request));
-      return new Response(app.body, { status: 200, headers: app.headers });
-    }
+    const d = url.pathname.match(/^\/draw\/([a-z0-9-]+)\/?$/);
+    if (d) return drawPage(d[1], url, request, env);
     return env.ASSETS.fetch(request);
   }
 };

@@ -12,6 +12,8 @@ rm -rf www
 mkdir -p www
 cp -R ../public/. www/
 rm -f www/_redirects www/sitemap.xml www/robots.txt www/index.html
+# The words for Google are website only (27 Dec 2026).
+rm -rf www/words www/img/draw www/_headers
 cp www/draw/index.html www/index.html
 
 # Print ordering: point /api/... at the website.
